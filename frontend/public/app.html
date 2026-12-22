@@ -361,22 +361,25 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
       <span class="brand-text">租借系统</span>
     </div>
     <nav class="sidebar-nav">
-      <button class="nav-link active" onclick="switchPage('dashboard')">
+      <button class="nav-link active" data-page="dashboard" onclick="switchPage('dashboard')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>仪表板
       </button>
-      <button class="nav-link" onclick="switchPage('items')">
+      <button class="nav-link" data-page="dispatch" onclick="switchPage('dispatch')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>调度中心 <span class="badge badge-pending hidden" id="dispatch-nav-badge" style="margin-left:auto;font-size:11px">0</span>
+      </button>
+      <button class="nav-link" data-page="items" onclick="switchPage('items')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>物品列表
       </button>
-      <button class="nav-link" onclick="switchPage('my-rentals')">
+      <button class="nav-link" data-page="my-rentals" onclick="switchPage('my-rentals')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>我的租借
       </button>
-      <button class="nav-link" onclick="switchPage('profile')">
+      <button class="nav-link" data-page="profile" onclick="switchPage('profile')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人设置
       </button>
       <button class="nav-link" onclick="openHelp()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>使用说明
       </button>
-      <button class="nav-link admin-only hidden" onclick="switchPage('admin')">
+      <button class="nav-link admin-only hidden" data-page="admin" onclick="switchPage('admin')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>管理后台
       </button>
     </nav>
@@ -404,7 +407,10 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
         </button>
         <h1 id="page-title">仪表板</h1>
       </div>
-      <span style="font-size:13px;color:var(--text-muted)" id="header-datetime"></span>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="care-toggle" id="care-mode-btn" type="button" onclick="toggleCareMode()" aria-pressed="false" title="为年长用户或视力不便者增大字号与高对比度">Aa 关怀大字</button>
+        <span style="font-size:13px;color:var(--text-muted)" id="header-datetime"></span>
+      </div>
     </header>
 
     <div class="content">
@@ -412,14 +418,78 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
       <div id="page-dashboard" class="page">
       <div id="alert-bar" class="hidden"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:var(--danger)">逾期提醒</span><button class="btn btn-outline btn-sm" id="alert-toggle" onclick="toggleAlerts()" style="font-size:12px;padding:2px 10px">收起</button></div><div id="alert-list"></div></div>
         <div class="stats-grid" id="stats-grid">
-          <div class="stat-card blue"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-items">-</div><div class="stat-label">可租物品</div></div></div>
-          <div class="stat-card green"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-available">-</div><div class="stat-label">可用库存</div></div></div>
-          <div class="stat-card purple"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-my-active">-</div><div class="stat-label">我的租借中</div></div></div>
-          <div class="stat-card orange"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-my-pending">-</div><div class="stat-label">待审核</div></div></div>
+          <div class="stat-card blue" style="cursor:pointer" onclick="switchPage('items')"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-items">-</div><div class="stat-label">可租物品</div></div></div>
+          <div class="stat-card green" style="cursor:pointer" onclick="switchPage('items')"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-available">-</div><div class="stat-label">可用库存</div></div></div>
+          <div class="stat-card purple" style="cursor:pointer" onclick="switchPage('my-rentals')"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-my-active">-</div><div class="stat-label">我的租借中</div></div></div>
+          <div class="stat-card orange" style="cursor:pointer" onclick="switchPage('dispatch')"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-my-pending">-</div><div class="stat-label">待审核 / <span id="stat-open-incidents-inline">0</span> 异常</div></div></div>
+        </div>
+        <div class="dash-split">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">今日固定设备调度态势</div><div class="card-desc">实时查看 3D 打印机、示波器、电源与焊台排期状态</div></div>
+              <button class="btn btn-outline btn-sm" onclick="switchPage('dispatch')">进入调度中心</button>
+            </div>
+            <div id="dash-schedule-list" style="font-size:13px;color:var(--text-muted)">正在加载今日调度态势...</div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">异常处置与实时流转动态</div><div class="card-desc">故障报修告警与最新器材流转记录</div></div>
+              <button class="btn btn-primary btn-sm" onclick="openIncidentModal()">+ 上报异常</button>
+            </div>
+            <div id="dash-ops-feed" class="event-list"><div style="font-size:13px;color:var(--text-muted)">正在加载运行动态...</div></div>
+          </div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">最近可租物品</div><div class="card-desc">库存充足的物品预览</div></div></div>
+          <div class="card-header">
+            <div><div class="card-title">最近可租物品</div><div class="card-desc">点击卡片查看实拍详情、库存规则与实时时段</div></div>
+            <button class="btn btn-outline btn-sm" onclick="switchPage('items')">查看全部物品</button>
+          </div>
           <div class="items-grid" id="dashboard-items"></div>
+        </div>
+      </div>
+
+      <!-- Dispatch Center (Task Scheduling, Status Tracking & Incident Handling) -->
+      <div id="page-dispatch" class="page hidden">
+        <div class="dispatch-hero">
+          <div>
+            <h2>实验室设备调度与异常处置中心</h2>
+            <p>对标统一任务调度平台：一屏掌控全室固定设备当日排期、实时在用状态与故障工单闭环</p>
+          </div>
+          <div class="dispatch-controls">
+            <input type="date" id="dispatch-date" onchange="loadDispatch()">
+            <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)" onclick="loadDispatch()">刷新态势</button>
+            <button class="btn btn-primary btn-sm" style="background:#f59e0b;border:none;color:#0f172a;font-weight:700" onclick="openIncidentModal()">+ 上报设备异常</button>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card blue"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg></div><div class="stat-content"><div class="stat-num" id="disp-today-slots">-</div><div class="stat-label">当日排期任务</div></div></div>
+          <div class="stat-card green"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="stat-content"><div class="stat-num" id="disp-active-rentals">-</div><div class="stat-label">全室在借 / 运行中</div></div></div>
+          <div class="stat-card purple"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="stat-content"><div class="stat-num" id="disp-pending-rentals">-</div><div class="stat-label">待审批申请</div></div></div>
+          <div class="stat-card orange"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="stat-content"><div class="stat-num" id="disp-open-incidents">-</div><div class="stat-label">活跃异常工单</div></div></div>
+        </div>
+        <div class="dispatch-grid">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">固定设备多机排期时间轴（08:00 – 24:00）</div><div class="card-desc">绿色=使用中 · 靛蓝=已批准 · 琥珀=待审核 · 红线=当前北京时间</div></div>
+            </div>
+            <div class="gantt-axis"><div>设备与余量</div><div class="gantt-ticks"><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span></div><div style="text-align:right">快捷操作</div></div>
+            <div id="dispatch-gantt-body"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">异常报修与处置工单</div><div class="card-desc">支持现场上报故障、管理员接单处置与修复关闭</div></div>
+              <select class="input" id="incident-status-filter" onchange="renderIncidents()" style="width:auto;padding:5px 10px;font-size:12.5px">
+                <option value="active">仅看未解决</option>
+                <option value="all">全部工单</option>
+                <option value="resolved">已解决</option>
+              </select>
+            </div>
+            <div id="dispatch-incidents-list"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+          <div class="card-header"><div><div class="card-title">实时任务状态追踪流</div><div class="card-desc">最新 10 条借用、时段预约与归还状态变更记录</div></div></div>
+          <div id="dispatch-events-list" class="event-list"></div>
         </div>
       </div>
 
@@ -713,6 +783,40 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
         <button class="btn btn-outline" onclick="closeRentalModal()">取消</button>
         <div id="rental-error" class="booking-error" role="alert"></div>
         <button class="btn btn-primary" onclick="handleApplyRental()">提交申请</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Incident Report Modal -->
+<div id="incident-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeIncidentModal()">
+  <div class="modal"><div class="modal-header"><h3>上报设备异常 / 报修</h3><button class="modal-close" onclick="closeIncidentModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="inc-item">故障设备 / 物品 *</label><select class="input" id="inc-item"></select></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group"><label class="form-label" for="inc-type">异常类型 *</label><select class="input" id="inc-type"><option value="hardware">硬件故障</option><option value="missing_part">配件/探头缺失</option><option value="consumable">耗材不足（耗材/墨水）</option><option value="calibration">需要校准调试</option><option value="other">其他异常</option></select></div>
+        <div class="form-group"><label class="form-label" for="inc-severity">严重程度 *</label><select class="input" id="inc-severity"><option value="medium">影响使用（需尽快处理）</option><option value="critical">紧急停机（高危/不可用）</option><option value="low">轻微提示（仍可使用）</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="inc-desc">异常现象说明 *</label><textarea class="input" id="inc-desc" rows="3" maxlength="500" placeholder="请具体说明设备异常表现、发生位置或缺失配件，方便管理员快速处置"></textarea></div>
+      <div id="inc-error" class="booking-error" role="alert"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-outline" onclick="closeIncidentModal()">取消</button>
+        <button class="btn btn-primary" id="inc-submit-btn" onclick="handleSubmitIncident()">提交异常工单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Incident Handle / Resolve Modal (Admin) -->
+<div id="resolve-incident-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeResolveIncidentModal()">
+  <div class="modal"><div class="modal-header"><h3 id="res-inc-title">更新异常工单状态</h3><button class="modal-close" onclick="closeResolveIncidentModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="res-inc-id">
+      <div class="form-group"><label class="form-label" for="res-inc-status">处置状态</label><select class="input" id="res-inc-status"><option value="in_progress">处置中（已接单检修）</option><option value="resolved">已修复关闭</option><option value="open">退回待响应</option></select></div>
+      <div class="form-group"><label class="form-label" for="res-inc-notes">处置记录 / 修复说明</label><textarea class="input" id="res-inc-notes" rows="3" maxlength="500" placeholder="例如：已更换探头并完成开机自检，设备恢复正常可用"></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-outline" onclick="closeResolveIncidentModal()">取消</button>
+        <button class="btn btn-primary" id="res-inc-submit-btn" onclick="handleUpdateIncident()">保存处置结果</button>
       </div>
     </div>
   </div>
@@ -1120,18 +1224,16 @@ async function loadData(){
   }catch(e){}
 }
 
-const PT={dashboard:'仪表板',items:'物品列表','my-rentals':'我的租借',profile:'个人设置',admin:'管理后台',detail:'物品详情'};
+const PT={dashboard:'仪表板',dispatch:'调度中心',items:'物品列表','my-rentals':'我的租借',profile:'个人设置',admin:'管理后台',detail:'物品详情'};
 function switchPage(page){
   document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
   document.getElementById('page-'+page).classList.remove('hidden');
-  document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
-  const pages=['dashboard','items','my-rentals','profile','admin'];
-  const idx=pages.indexOf(page);
-  if(idx>=0){const nl=document.querySelectorAll('.nav-link');if(nl[idx>3?idx+1:idx])nl[idx>3?idx+1:idx].classList.add('active')}
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.toggle('active',l.dataset.page===page));
   document.getElementById('page-title').textContent=PT[page]||page;
   document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebar-overlay').classList.remove('open');
   renderPage(page);
   if(page==='admin'||page==='my-rentals')refreshRentalPage(page);
+  if(page==='dispatch')loadDispatch();
 }
 async function refreshRentalPage(page){
   try{
@@ -1143,12 +1245,12 @@ async function refreshRentalPage(page){
 }
 async function refreshVisibleRentals(){
   if(refreshVisibleRentals.busy||document.hidden||!gt()||document.querySelector('.modal-overlay:not(.hidden)'))return;
-  const page=!document.getElementById('page-my-rentals').classList.contains('hidden')?'my-rentals':!document.getElementById('page-admin').classList.contains('hidden')&&['pickup','active'].includes(adminTab)?'admin':null;
+  const page=!document.getElementById('page-my-rentals').classList.contains('hidden')?'my-rentals':!document.getElementById('page-admin').classList.contains('hidden')&&['pickup','active'].includes(adminTab)?'admin':!document.getElementById('page-dispatch').classList.contains('hidden')?'dispatch':null;
   if(!page)return;
   refreshVisibleRentals.busy=true;
-  try{await refreshRentalPage(page)}finally{refreshVisibleRentals.busy=false}
+  try{if(page==='dispatch')await loadDispatch();else await refreshRentalPage(page)}finally{refreshVisibleRentals.busy=false}
 }
-function renderPage(p){if(p==='dashboard')renderDashboard();else if(p==='items')renderItems();else if(p==='my-rentals')renderMyRentals();else if(p==='profile')renderProfile();else if(p==='admin')renderAdminApprovals();else if(p==='detail')renderDetail()}
+function renderPage(p){if(p==='dashboard')renderDashboard();else if(p==='dispatch')renderDispatch();else if(p==='items')renderItems();else if(p==='my-rentals')renderMyRentals();else if(p==='profile')renderProfile();else if(p==='admin')renderAdminApprovals();else if(p==='detail')renderDetail()}
 
 // Dashboard
 function toggleAlerts(){
@@ -1179,8 +1281,8 @@ function renderDashboard(){
     document.getElementById('alert-toggle').onclick=toggleAlerts;
   }).catch(()=>{});
   const g=document.getElementById('dashboard-items');
-  g.innerHTML=av.slice(0,4).map(i=>itemCard(i)).join('');
-
+  g.innerHTML=av.slice(0,6).map(i=>itemCard(i)).join('');
+  loadDispatch(true);
 }
 
 // Items
@@ -1627,8 +1729,10 @@ function renderDetail(){
   // Description
   document.getElementById('detail-desc').innerHTML=i.description?`<p>${esc(i.description)}</p>`:'<p style="color:var(--text-muted)">暂无描述</p>';
 
-  // Datasheet
-  document.getElementById('detail-datasheet').innerHTML=i.datasheetUrl&&/^https?:\/\//i.test(i.datasheetUrl)?`<a href="${i.datasheetUrl}" target="_blank" class="btn btn-outline btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>查看数据手册</a>`:'';
+  // Datasheet + Incident report quick action
+  const dsLink=i.datasheetUrl&&/^https?:\/\//i.test(i.datasheetUrl)?`<a href="${escUrl(i.datasheetUrl)}" target="_blank" class="btn btn-outline btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>查看数据手册</a>`:'';
+  const incBtn=currentUser?`<button class="btn btn-outline btn-sm" style="border-color:#f59e0b;color:#b45309" onclick="openIncidentModal('${esc(i.id)}')">⚠ 上报设备异常</button>`:'';
+  document.getElementById('detail-datasheet').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${dsLink}${incBtn}</div>`;
 
   // Rental form
   const canRent=canBookItem(i);
@@ -2021,6 +2125,198 @@ document.addEventListener('click', e => {
   if (titleClicks === 3) toast('再点2次解锁彩蛋 🎮', 'success');
   if (titleClicks >= 5) { titleClicks = 0; setTimeout(openGame, 300); }
 });
+// ── Dispatch Center, Incident Handling & Care Mode ───────────
+let dispatchData=null,allIncidents=[];
+const INC_TYPE_LABEL={hardware:'硬件故障',missing_part:'配件缺失',consumable:'耗材不足',calibration:'需校准调试',other:'其他异常'};
+const INC_SEV_LABEL={critical:'紧急停机',medium:'影响使用',low:'轻微提示'};
+const INC_SEV_CLS={critical:'pill-red',medium:'pill-amber',low:'pill-blue'};
+const INC_ST_LABEL={open:'待响应',in_progress:'处置中',resolved:'已解决'};
+const INC_ST_CLS={open:'pill-red',in_progress:'pill-amber',resolved:'pill-green'};
+const RENT_ST_LABEL={pending:'待审核',approved:'已批准',active:'使用中',returned:'已归还/完成',rejected:'已拒绝',cancelled:'已取消'};
+
+function applyCareMode(on){
+  document.body.classList.toggle('care-mode',!!on);
+  const btn=document.getElementById('care-mode-btn');
+  if(btn){btn.classList.toggle('active',!!on);btn.setAttribute('aria-pressed',on?'true':'false');btn.textContent=on?'Aa 退出关怀大字':'Aa 关怀大字'}
+}
+function toggleCareMode(){
+  const next=!document.body.classList.contains('care-mode');
+  try{localStorage.setItem('rental_care_mode',next?'1':'0')}catch(e){}
+  applyCareMode(next);
+  toast(next?'已开启关怀大字高对比模式':'已切回标准视图');
+}
+try{if(localStorage.getItem('rental_care_mode')==='1')applyCareMode(true)}catch(e){}
+
+function timeToPct(hm){
+  if(!hm||!/^\d\d:\d\d$/.test(hm))return 0;
+  const mins=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
+  return Math.max(0,Math.min(100,((mins-480)/960)*100));
+}
+function currentBeijingPct(dateStr){
+  const todayStr=beijingDate();
+  if(dateStr!==todayStr)return -1;
+  const now=new Date(Date.now()+8*3600000);
+  const mins=now.getUTCHours()*60+now.getUTCMinutes();
+  if(mins<480)return 0;
+  return Math.min(100,((mins-480)/960)*100);
+}
+async function loadDispatch(silent){
+  if(!gt())return;
+  const dateEl=document.getElementById('dispatch-date');
+  const targetDate=(dateEl&&dateEl.value)?dateEl.value:beijingDate();
+  if(dateEl&&!dateEl.value)dateEl.value=targetDate;
+  try{
+    const[ov,incs]=await Promise.all([
+      api('GET','/dispatch/overview?date='+encodeURIComponent(targetDate)),
+      api('GET','/incidents')
+    ]);
+    dispatchData=ov;allIncidents=Array.isArray(incs)?incs:[];
+    const openCnt=ov.summary.openIncidents||0;
+    const navBadge=document.getElementById('dispatch-nav-badge');
+    if(navBadge){navBadge.textContent=openCnt;navBadge.classList.toggle('hidden',openCnt===0)}
+    const inlineInc=document.getElementById('stat-open-incidents-inline');
+    if(inlineInc)inlineInc.textContent=openCnt;
+    renderDashboardOps();
+    renderDispatch();
+  }catch(e){if(!silent)toast('调度态势加载失败：'+e.message,'error')}
+}
+function renderDashboardOps(){
+  const schEl=document.getElementById('dash-schedule-list');
+  const feedEl=document.getElementById('dash-ops-feed');
+  if(!schEl||!feedEl||!dispatchData)return;
+  const eqs=dispatchData.equipmentSchedules||[];
+  if(!eqs.length){
+    schEl.innerHTML='<div style="color:var(--text-muted);padding:12px 0">暂无固定设备排期</div>';
+  }else{
+    schEl.innerHTML=eqs.slice(0,5).map(eq=>{
+      const activeCnt=eq.bookings.filter(b=>b.status==='active').length;
+      const upCnt=eq.bookings.filter(b=>b.status==='approved'||b.status==='pending').length;
+      const badge=eq.hasCriticalIncident?'<span class="pill-mini pill-red">故障待修</span>':activeCnt?'<span class="pill-mini pill-green">运行中</span>':upCnt?'<span class="pill-mini pill-blue">今日 '+upCnt+' 单</span>':'<span class="pill-mini pill-gray">空闲可约</span>';
+      return `<div class="event-row" style="cursor:pointer;margin-bottom:8px" onclick="showDetailPage('${esc(eq.id)}')">
+        <div style="min-width:0"><strong style="color:#0f172a">${esc(eq.name)}</strong><div style="font-size:11.5px;color:#64748b">${esc(eq.code)} · 可用 ${eq.availableStock}/${eq.totalStock}${eq.openIncidents?' · '+eq.openIncidents+' 项异常':''}</div></div>
+        <div style="display:flex;align-items:center;gap:8px">${badge}<span style="color:#4f46e5;font-weight:600;font-size:12px">预约 →</span></div>
+      </div>`;
+    }).join('');
+  }
+  const openInc=allIncidents.filter(i=>i.status!=='resolved');
+  const incRows=openInc.slice(0,3).map(inc=>`<div class="event-row" style="border-left:3px solid ${inc.severity==='critical'?'#dc2626':'#f59e0b'};cursor:pointer" onclick="switchPage('dispatch')">
+    <div style="min-width:0"><strong>⚠ ${esc(inc.itemName)}</strong> · ${esc(INC_TYPE_LABEL[inc.type]||inc.type)}<div style="font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(inc.description)}</div></div>
+    <span class="pill-mini ${INC_SEV_CLS[inc.severity]||'pill-amber'}">${esc(INC_SEV_LABEL[inc.severity]||inc.severity)}</span>
+  </div>`);
+  const evRows=(dispatchData.recentEvents||[]).slice(0,4).map(ev=>`<div class="event-row">
+    <div style="min-width:0"><strong>${esc(ev.itemName)}</strong> ×${ev.quantity} <span style="color:#64748b">(${esc(ev.actor)})</span><div style="font-size:11.5px;color:#64748b">${ev.bookingMode==='timeslot'?esc(ev.startDate.slice(0,10)+' '+ev.startTime+'-'+ev.endTime):esc(ev.startDate.slice(0,10)+' 至 '+ev.endDate.slice(0,10))}</div></div>
+    <span class="pill-mini ${ev.status==='active'?'pill-green':ev.status==='pending'?'pill-amber':ev.status==='approved'?'pill-blue':'pill-gray'}">${esc(RENT_ST_LABEL[ev.status]||ev.status)}</span>
+  </div>`);
+  feedEl.innerHTML=(incRows.length||evRows.length)?incRows.concat(evRows).join(''):'<div style="color:var(--text-muted);padding:12px 0">当前设备运行平稳，暂无异常工单</div>';
+}
+function renderDispatch(){
+  if(!dispatchData)return;
+  const s=dispatchData.summary;
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+  set('disp-today-slots',s.todaySlots);
+  set('disp-active-rentals',s.activeRentals);
+  set('disp-pending-rentals',s.pendingRentals);
+  set('disp-open-incidents',s.openIncidents);
+  const gantt=document.getElementById('dispatch-gantt-body');
+  const eqs=dispatchData.equipmentSchedules||[];
+  const nowPct=currentBeijingPct(dispatchData.date);
+  if(gantt){
+    gantt.innerHTML=eqs.length?eqs.map(eq=>{
+      const blocks=eq.bookings.map(b=>{
+        const l=timeToPct(b.startTime),r=timeToPct(b.endTime),w=Math.max(3,r-l);
+        return `<div class="gantt-block st-${esc(b.status)}" style="left:${l}%;width:${w}%" title="${esc(b.startTime+'-'+b.endTime+' ×'+b.quantity+' ('+(RENT_ST_LABEL[b.status]||b.status)+')')}">${esc(b.startTime)}</div>`;
+      }).join('');
+      const nowLine=nowPct>=0?`<div class="gantt-now" style="left:${nowPct}%" title="当前北京时间"></div>`:'';
+      const emptyHint=!eq.bookings.length?'<div class="gantt-empty">当日全时段空闲可约</div>':'';
+      return `<div class="gantt-row">
+        <div class="gantt-dev">
+          <div class="gantt-dev-name" title="${esc(eq.name)}">${esc(eq.name)}</div>
+          <div class="gantt-dev-sub"><span>${esc(eq.code)}</span><span>余 ${eq.availableStock}/${eq.totalStock}</span>${eq.openIncidents?'<span class="pill-mini pill-red">'+eq.openIncidents+' 异常</span>':''}</div>
+        </div>
+        <div class="gantt-track">${emptyHint}${blocks}${nowLine}</div>
+        <div style="text-align:right"><button class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:12px" onclick="showDetailPage('${esc(eq.id)}')">预约</button></div>
+      </div>`;
+    }).join(''):'<div class="empty-state"><p>暂无固定设备</p></div>';
+  }
+  renderIncidents();
+  const evList=document.getElementById('dispatch-events-list');
+  if(evList){
+    const evs=dispatchData.recentEvents||[];
+    evList.innerHTML=evs.length?evs.map(ev=>`<div class="event-row">
+      <div><strong>${esc(ev.itemName)}</strong> <span style="color:#64748b">(${esc(ev.itemCode)})</span> ×${ev.quantity} · 申请人：${esc(ev.actor)} · ${ev.bookingMode==='timeslot'?esc(ev.startDate.slice(0,10)+' '+ev.startTime+'–'+ev.endTime):esc(ev.startDate.slice(0,10)+' 至 '+ev.endDate.slice(0,10))}</div>
+      <span class="pill-mini ${ev.status==='active'?'pill-green':ev.status==='pending'?'pill-amber':ev.status==='approved'?'pill-blue':'pill-gray'}">${esc(RENT_ST_LABEL[ev.status]||ev.status)}</span>
+    </div>`).join(''):'<div style="color:var(--text-muted);padding:12px">暂无流转动态</div>';
+  }
+}
+function renderIncidents(){
+  const box=document.getElementById('dispatch-incidents-list');
+  if(!box)return;
+  const filter=(document.getElementById('incident-status-filter')||{}).value||'active';
+  const list=allIncidents.filter(i=>filter==='all'?true:filter==='resolved'?i.status==='resolved':i.status!=='resolved');
+  const isAdmin=currentUser&&['admin','superadmin'].includes(currentUser.role);
+  if(!list.length){
+    box.innerHTML='<div style="padding:22px 12px;text-align:center;color:#64748b;font-size:13px">当前无匹配的设备异常工单，所有设备状态正常。</div>';
+    return;
+  }
+  box.innerHTML=list.map(inc=>`<div class="incident-item sev-${esc(inc.severity)} st-${esc(inc.status)}">
+    <div class="incident-head">
+      <div><strong>${esc(inc.itemName)}</strong> <span style="font-size:12px;color:#64748b">${esc(inc.itemCode)}</span></div>
+      <div style="display:flex;gap:6px">
+        <span class="pill-mini ${INC_SEV_CLS[inc.severity]||'pill-amber'}">${esc(INC_SEV_LABEL[inc.severity]||inc.severity)}</span>
+        <span class="pill-mini ${INC_ST_CLS[inc.status]||'pill-gray'}">${esc(INC_ST_LABEL[inc.status]||inc.status)}</span>
+      </div>
+    </div>
+    <div style="font-size:13px;color:#1e293b;line-height:1.6"><strong>[${esc(INC_TYPE_LABEL[inc.type]||inc.type)}]</strong> ${esc(inc.description)}</div>
+    ${inc.resolutionNotes?`<div style="margin-top:6px;padding:6px 10px;border-radius:6px;background:#ecfdf5;color:#065f46;font-size:12px">处置记录：${esc(inc.resolutionNotes)}${inc.handlerName?'（'+esc(inc.handlerName)+'）':''}</div>`:''}
+    <div class="incident-meta"><span>上报人：${esc(inc.reporterName)}</span><span>北京时间：${esc(inc.createdAt?new Date(inc.createdAt).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,16):'')}</span></div>
+    ${isAdmin&&inc.status!=='resolved'?`<div class="incident-actions">
+      ${inc.status==='open'?`<button class="btn btn-outline btn-sm" style="font-size:12px" onclick="openResolveIncident('${esc(inc.id)}','in_progress')">接单处置</button>`:''}
+      <button class="btn btn-primary btn-sm" style="font-size:12px" onclick="openResolveIncident('${esc(inc.id)}','resolved')">标记修复关闭</button>
+    </div>`:''}
+  </div>`).join('');
+}
+function openIncidentModal(preselectItemId){
+  const sel=document.getElementById('inc-item');
+  sel.innerHTML=allItems.map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${esc(i.code)})</option>`).join('');
+  if(preselectItemId)sel.value=preselectItemId;
+  document.getElementById('inc-desc').value='';
+  document.getElementById('inc-error').textContent='';
+  document.getElementById('incident-modal').classList.remove('hidden');
+}
+function closeIncidentModal(){document.getElementById('incident-modal').classList.add('hidden');enableBtn(document.getElementById('inc-submit-btn'))}
+async function handleSubmitIncident(){
+  const btn=document.getElementById('inc-submit-btn'),err=document.getElementById('inc-error');
+  const itemId=document.getElementById('inc-item').value,type=document.getElementById('inc-type').value,severity=document.getElementById('inc-severity').value,description=document.getElementById('inc-desc').value.trim();
+  err.textContent='';
+  if(!description){err.textContent='请填写异常现象说明';return}
+  if(!disableBtn(btn,'提交中...'))return;
+  try{
+    await api('POST','/incidents',{itemId,type,severity,description});
+    toast('设备异常工单已上报');
+    closeIncidentModal();
+    await loadDispatch();
+  }catch(e){enableBtn(btn);err.textContent=e.message}
+}
+function openResolveIncident(id,nextStatus){
+  const inc=allIncidents.find(x=>x.id===id);
+  document.getElementById('res-inc-id').value=id;
+  document.getElementById('res-inc-status').value=nextStatus||'resolved';
+  document.getElementById('res-inc-notes').value=inc?inc.resolutionNotes:'';
+  document.getElementById('res-inc-title').textContent=inc?('处置异常：'+inc.itemName):'更新异常工单状态';
+  document.getElementById('resolve-incident-modal').classList.remove('hidden');
+}
+function closeResolveIncidentModal(){document.getElementById('resolve-incident-modal').classList.add('hidden');enableBtn(document.getElementById('res-inc-submit-btn'))}
+async function handleUpdateIncident(){
+  const btn=document.getElementById('res-inc-submit-btn');
+  const id=document.getElementById('res-inc-id').value,status=document.getElementById('res-inc-status').value,resolutionNotes=document.getElementById('res-inc-notes').value.trim();
+  if(!disableBtn(btn,'保存中...'))return;
+  try{
+    await api('PUT','/incidents/'+encodeURIComponent(id),{status,resolutionNotes});
+    toast('异常工单状态已更新');
+    closeResolveIncidentModal();
+    await loadDispatch();
+  }catch(e){enableBtn(btn);toast(e.message,'error')}
+}
 init();
 </script>
 </body>

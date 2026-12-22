@@ -58,10 +58,27 @@ CREATE TABLE IF NOT EXISTS verification_codes (
  userId TEXT REFERENCES users(id) ON DELETE CASCADE, codeHash TEXT NOT NULL,
  expiresAt INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, createdAt TEXT NOT NULL, updatedAt TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS incidents (
+ id TEXT PRIMARY KEY,
+ itemId TEXT REFERENCES items(id) ON DELETE SET NULL,
+ itemCode TEXT NOT NULL,
+ itemName TEXT NOT NULL,
+ reporterId TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ type TEXT NOT NULL CHECK(type IN ('hardware','missing_part','consumable','calibration','other')),
+ severity TEXT NOT NULL CHECK(severity IN ('low','medium','critical')),
+ description TEXT NOT NULL CHECK(length(description) BETWEEN 1 AND 500),
+ status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','in_progress','resolved')),
+ handlerId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ resolutionNotes TEXT NOT NULL DEFAULT '',
+ resolvedAt TEXT,
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS incidents_status_created ON incidents(status,createdAt);
 `;
 
 const booleans = new Set(['active','firstRental','emailVerified','isTest','requireApproval','isPinned']);
-const tables = new Set(['users','items','rentals','comments','verification_codes']);
+const tables = new Set(['users','items','rentals','comments','verification_codes','incidents']);
 const normalize = row => row && Object.fromEntries(Object.entries(row).map(([k,v]) => [k, booleans.has(k) ? !!v : v]));
 
 class Store {

@@ -411,6 +411,105 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
     }
     res.json({ alerts, total: alerts.length, hasOverdue: alerts.some(a => a.type === 'overdue') });
   });
+  const incidentTypes = new Set(['hardware','missing_part','consumable','calibration','other']);
+  const incidentSeverities = new Set(['low','medium','critical']);
+  const incidentStatuses = new Set(['open','in_progress','resolved']);
+  const incidentDTO = (row, viewer) => {
+    const isAdmin = ['admin','superadmin'].includes(viewer.role);
+    const reporter = store.get('users', row.reporterId);
+    const handler = row.handlerId ? store.get('users', row.handlerId) : null;
+    const isSelf = row.reporterId === viewer.id;
+    return {
+      ...row,
+      itemId: row.itemId || '',
+      reporterId: (isAdmin || isSelf) ? row.reporterId : '',
+      reporterName: (isAdmin || isSelf) ? (reporter?.nickname || reporter?.username || '未知用户') : '实验室成员',
+      handlerName: handler ? (handler.nickname || handler.username) : ''
+    };
+  };
+  app.get('/api/incidents', auth, (req, res) => {
+    const isAdmin = ['admin','superadmin'].includes(req.user.role);
+    const rows = store.all('incidents').filter(inc => isAdmin || inc.status !== 'resolved' || inc.reporterId === req.user.id);
+    res.json(rows.map(r => incidentDTO(r, req.user)));
+  });
+  app.post('/api/incidents', auth, (req, res) => {
+    const item = find('items', req.body.itemId, '请选择有效的设备或物品');
+    const type = typeof req.body.type === 'string' && incidentTypes.has(req.body.type) ? req.body.type : fail(400, '异常类型无效');
+    const severity = typeof req.body.severity === 'string' && incidentSeverities.has(req.body.severity) ? req.body.severity : fail(400, '严重程度无效');
+    const description = text(req.body.description, '异常说明', 500, true);
+    const row = store.insert('incidents', {
+      itemId: item.id, itemCode: item.code, itemName: item.name,
+      reporterId: req.user.id, type, severity, description, status: 'open'
+    });
+    res.status(201).json({ message: '异常工单已上报', incident: incidentDTO(row, req.user) });
+  });
+  app.put('/api/incidents/:id', auth, admin, (req, res) => {
+    const current = find('incidents', req.params.id, '异常工单不存在');
+    const status = typeof req.body.status === 'string' && incidentStatuses.has(req.body.status) ? req.body.status : fail(400, '工单状态无效');
+    const resolutionNotes = req.body.resolutionNotes !== undefined ? text(req.body.resolutionNotes, '处置说明', 500) : current.resolutionNotes;
+    const updated = store.update('incidents', current.id, {
+      status,
+      handlerId: req.user.id,
+      resolutionNotes,
+      resolvedAt: status === 'resolved' ? new Date(clock()).toISOString() : null
+    });
+    res.json({ message: '异常工单状态已更新', incident: incidentDTO(updated, req.user) });
+  });
+  app.get('/api/dispatch/overview', auth, (req, res) => {
+    expireRentals();
+    const date = req.query.date ? dateOnly(req.query.date) : today();
+    const items = store.all('items');
+    const rentals = store.all('rentals');
+    const incidents = store.all('incidents');
+    const isAdmin = ['admin','superadmin'].includes(req.user.role);
+    const openInc = incidents.filter(i => i.status !== 'resolved');
+    const eqItems = items.filter(isEquipment);
+    const equipmentSchedules = eqItems.map(item => {
+      const bookings = rentals
+        .filter(r => r.itemId === item.id && r.bookingMode === 'timeslot' && r.startDate === date && ['pending','approved','active','returned'].includes(r.status))
+        .map(r => ({ startTime: r.startTime, endTime: r.endTime, quantity: r.quantity, status: r.status }))
+        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+      const itemInc = openInc.filter(i => i.itemId === item.id);
+      return {
+        id: item.id, name: item.name, code: item.code, image: item.image,
+        totalStock: item.totalStock, availableStock: item.availableStock,
+        capacity: equipmentCapacity(store, item), status: item.status,
+        openIncidents: itemInc.length,
+        hasCriticalIncident: itemInc.some(i => i.severity === 'critical'),
+        bookings
+      };
+    });
+    const todaySlots = equipmentSchedules.reduce((s, e) => s + e.bookings.filter(b => ['pending','approved','active'].includes(b.status)).length, 0);
+    const activeSlots = equipmentSchedules.reduce((s, e) => s + e.bookings.filter(b => b.status === 'active').length, 0);
+    const recentEvents = rentals.slice(0, 10).map(r => {
+      const dto = rentalDTO(r);
+      return {
+        id: r.id, itemName: r.itemName, itemCode: r.itemCode, quantity: r.quantity,
+        bookingMode: r.bookingMode, status: r.status,
+        startDate: dto.startDate, endDate: dto.endDate, startTime: r.startTime, endTime: r.endTime,
+        actor: (isAdmin || r.userId === req.user.id) ? (dto.userNickname || dto.userName) : '实验室成员',
+        updatedAt: r.updatedAt
+      };
+    });
+    res.json({
+      date,
+      serverNow: new Date(clock()).toISOString(),
+      summary: {
+        totalItems: items.length,
+        totalStock: items.reduce((s, i) => s + i.totalStock, 0),
+        availableStock: items.reduce((s, i) => s + i.availableStock, 0),
+        activeRentals: rentals.filter(r => r.status === 'active').length,
+        pendingRentals: rentals.filter(r => r.status === 'pending').length,
+        todaySlots,
+        activeSlots,
+        openIncidents: openInc.length,
+        criticalIncidents: openInc.filter(i => i.severity === 'critical').length,
+        lowStockItems: items.filter(i => i.status !== 'available').length
+      },
+      equipmentSchedules,
+      recentEvents
+    });
+  });
   app.get('/api/sms/status', auth, admin, (_, res) => res.json({ configured: emailService.isConfigured() }));
   app.post('/api/sms/test', auth, admin, async (req, res) => {
     if (!emailService.isConfigured()) fail(400, '邮件服务未配置');
