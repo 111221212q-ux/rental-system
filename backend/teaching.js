@@ -69,6 +69,15 @@ function registerTeachingRoutes(app, deps) {
     return courses;
   }
 
+  function userTaCourses(user) {
+    if (!user) return new Set();
+    const courses = new Set();
+    for (const s of store.all('training_sessions')) {
+      if (isSessionTA(s, user) && s.course) courses.add(s.course);
+    }
+    return courses;
+  }
+
   function canViewResource(resRow, user) {
     if (resRow.status !== 'active' && !isAdminUser(user)) return false;
     if (resRow.scope === 'public') return true;
@@ -80,8 +89,8 @@ function registerTeachingRoutes(app, deps) {
       return userEnrolledSessionIds(user).has(resRow.scopeValue);
     }
     if (resRow.scope === 'course') {
-      if (isAnyTA(user)) return true;
-      return !resRow.scopeValue || userEnrolledCourses(user).has(resRow.scopeValue);
+      if (!resRow.scopeValue) return true;
+      return userEnrolledCourses(user).has(resRow.scopeValue) || userTaCourses(user).has(resRow.scopeValue);
     }
     return true;
   }
@@ -355,6 +364,7 @@ function registerTeachingRoutes(app, deps) {
 
   app.post('/api/teaching/resources/:id/feedback', auth, (req, res) => {
     const r = find('learning_resources', req.params.id, '教学资料不存在');
+    if (!canViewResource(r, req.user)) fail(403, '无权访问或反馈该教学资料');
     const issueType = FEEDBACK_TYPES.has(req.body.issueType) ? req.body.issueType : 'broken_link';
     const description = text(req.body.description, '反馈说明', 500, true);
     const fb = store.transaction(() => {
@@ -636,8 +646,11 @@ function registerTeachingRoutes(app, deps) {
     const firstStepId = snapshot.steps?.[0]?.id || 'step-1';
 
     const existing = store.all('session_enrollments').find(e => e.sessionId === sess.id && e.userId === req.user.id);
+    if (!existing && sess.status === 'ended' && !isSessionTA(sess, req.user)) {
+      fail(400, '该实训场次已结束，无法新加入');
+    }
     const enrollment = existing
-      ? store.update('session_enrollments', existing.id, { groupName, tableNo })
+      ? store.update('session_enrollments', existing.id, { groupName: existing.groupName || groupName, tableNo })
       : store.insert('session_enrollments', {
           sessionId: sess.id, userId: req.user.id, groupName, tableNo,
           completedStepIdsJson: '[]', currentStepId: firstStepId, submissionStatus: 'none'
@@ -685,7 +698,13 @@ function registerTeachingRoutes(app, deps) {
     const en = store.all('session_enrollments').find(e => e.sessionId === sess.id && e.userId === req.user.id);
     if (!en) fail(403, '请先加入本场实训');
     const changes = {};
-    if (req.body.groupName !== undefined) changes.groupName = text(req.body.groupName, '小组名称', 60, true);
+    if (req.body.groupName !== undefined) {
+      const nextGroup = text(req.body.groupName, '小组名称', 60, true);
+      if (nextGroup !== en.groupName && !isSessionTA(sess, req.user)) {
+        fail(403, '已确认分组后不可自行切换至其他小组，请联系本场助教调整');
+      }
+      changes.groupName = nextGroup;
+    }
     if (req.body.tableNo !== undefined) changes.tableNo = text(req.body.tableNo, '桌号', 40, true);
     if (Array.isArray(req.body.completedStepIds)) changes.completedStepIdsJson = JSON.stringify([...new Set(req.body.completedStepIds.map(String))]);
     if (req.body.currentStepId !== undefined) changes.currentStepId = text(req.body.currentStepId, '当前步骤', 60);
@@ -774,8 +793,9 @@ function registerTeachingRoutes(app, deps) {
     const imageUrl = safeUrl(req.body.imageUrl, '问题照片', false);
     const deviceCode = text(req.body.deviceCode, '设备编号', 60).toUpperCase();
     const clientRequestKey = text(req.body.clientRequestKey, '幂等键', 120);
-    const groupName = text(req.body.groupName, '小组名称', 60) || en?.groupName || '个人';
-    const tableNo = text(req.body.tableNo, '桌号', 40) || en?.tableNo || '';
+    const canManage = isSessionTA(sess, req.user);
+    const groupName = (!canManage && en?.groupName) ? en.groupName : (text(req.body.groupName, '小组名称', 60) || en?.groupName || '个人');
+    const tableNo = (!canManage && en?.tableNo) ? en.tableNo : (text(req.body.tableNo, '桌号', 40) || en?.tableNo || '');
 
     const result = store.transaction(() => {
       const existing = store.all('help_requests').find(h => {

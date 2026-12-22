@@ -438,3 +438,52 @@ test('full acceptance scenario: 3 groups, session-scoped TA RBAC, atomic claim, 
     assert.ok(actions.has(requiredAction), `missing audit action: ${requiredAction}`);
   }
 });
+
+test('security hardening blocks resource feedback IDOR, cross-course TA leak, group spoofing, ended-session joins and invalid URLs', async t => {
+  const h = await fixture(t);
+  const stuA = await h.registerUser('2024329303001', 'A组学生');
+  const stuB = await h.registerUser('2024329303002', 'B组学生');
+  const ta1 = await h.registerUser('2024329303010', '课程1助教');
+
+  // 1. javascript: URL rejected
+  assert.equal((await h.request('POST', '/api/teaching/resources', {
+    title: '恶意链接', type: 'webpage', url: 'javascript:alert(1)'
+  }, h.adminToken)).status, 400);
+
+  const tpl = (await h.request('POST', '/api/teaching/templates', {
+    title: '安全边界测试实验', course: '课程A', status: 'published',
+    steps: [{ id: 's1', title: '步骤1', instruction: '测试' }]
+  }, h.adminToken)).data.template;
+  const sessA = (await h.request('POST', '/api/teaching/sessions', { templateId: tpl.id, course: '课程A', taIds: [ta1.user.id] }, h.adminToken)).data.session;
+  const sessEnded = (await h.request('POST', '/api/teaching/sessions', { templateId: tpl.id, course: '课程A', status: 'ended' }, h.adminToken)).data.session;
+
+  // 2. Unenrolled student blocked from joining ended session
+  assert.equal((await h.request('POST', '/api/teaching/sessions/join', { sessionId: sessEnded.id, groupName: 'A组' }, stuB.token)).status, 400);
+
+  // 3. Private session-scoped resource cannot receive feedback from unenrolled user
+  const privRes = (await h.request('POST', '/api/teaching/resources', {
+    title: '仅本场可见资料', type: 'pdf', url: 'https://example.com/a.pdf', scope: 'session', scopeValue: sessA.id
+  }, h.adminToken)).data.resource;
+  assert.equal((await h.request('POST', `/api/teaching/resources/${privRes.id}/feedback`, {
+    issueType: 'broken_link', description: '越权探测'
+  }, stuB.token)).status, 403);
+
+  // 4. TA assigned to Course A cannot view course-scoped resources of Course B
+  const courseBRes = (await h.request('POST', '/api/teaching/resources', {
+    title: '课程B内部资料', type: 'guide', scope: 'course', scopeValue: '课程B'
+  }, h.adminToken)).data.resource;
+  const taResources = (await h.request('GET', '/api/teaching/resources', undefined, ta1.token)).data;
+  assert.ok(!taResources.some(r => r.id === courseBRes.id));
+
+  // 5. Enrolled student cannot spoof another group in help-requests or switch groupName via progress
+  assert.equal((await h.request('POST', '/api/teaching/sessions/join', { joinCode: sessA.joinCode, groupName: 'A组', tableNo: '01' }, stuA.token)).status, 200);
+  const helpSpoof = await h.request('POST', `/api/teaching/sessions/${sessA.id}/help-requests`, {
+    stepId: 's1', category: 'wiring', groupName: 'B组', tableNo: '99', description: '尝试冒充B组'
+  }, stuA.token);
+  assert.equal(helpSpoof.status, 201);
+  assert.equal(helpSpoof.data.helpRequest.groupName, 'A组');
+  assert.equal(helpSpoof.data.helpRequest.tableNo, '01');
+
+  assert.equal((await h.request('PUT', `/api/teaching/sessions/${sessA.id}/progress`, { groupName: 'B组' }, stuA.token)).status, 403);
+});
+

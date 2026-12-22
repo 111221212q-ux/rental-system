@@ -42,6 +42,7 @@
 
   const $ = id => document.getElementById(id);
   const esc = s => typeof root.esc === 'function' ? root.esc(s) : String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escJs = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, ' ');
   const escUrl = s => typeof root.escUrl === 'function' ? root.escUrl(s) : String(s || '');
   const api = (...args) => root.api(...args);
   const toast = (m, t) => root.toast ? root.toast(m, t) : alert(m);
@@ -75,7 +76,7 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               ${first.awaitingConfirmCount > 0 ? `<span class="pill-mini pill-red">🔔 ${first.awaitingConfirmCount} 条助教答复待确认</span>` : ''}
-              <button class="btn btn-primary btn-sm" onclick="TeachingUI.openSessionWorkspace('${esc(first.session.id)}','${esc(first.nextStep ? first.nextStep.id : '')}')">继续实训 →</button>
+              <button class="btn btn-primary btn-sm" onclick="TeachingUI.openSessionWorkspace('${escJs(first.session.id)}','${escJs(first.nextStep ? first.nextStep.id : '')}')">继续实训 →</button>
             </div>
           </div>
         </div>` : `
@@ -127,7 +128,7 @@
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0">
           ${r.url ? `<a class="btn btn-primary btn-sm" href="${escUrl(r.url)}" target="_blank" rel="noopener noreferrer">${isBili ? '新标签看视频 ↗' : '打开资料 ↗'}</a>` : ''}
-          ${!opts.hideFeedback && root.currentUser ? `<button class="btn btn-outline btn-sm" style="font-size:12px" onclick="TeachingUI.openFeedbackModal('${esc(r.id)}','${esc(r.title)}')">链接/型号反馈</button>` : ''}
+          ${!opts.hideFeedback && root.currentUser ? `<button class="btn btn-outline btn-sm" style="font-size:12px" onclick="TeachingUI.openFeedbackModal('${escJs(r.id)}','${escJs(r.title)}')">链接/型号反馈</button>` : ''}
         </div>
       </div>
     </div>`;
@@ -160,7 +161,7 @@
         : '<div style="font-size:13px;color:var(--text-muted);padding:8px 0">暂无绑定的专项手册，可在「学用器材」中搜索更多实验室资料。</div>';
       const tplHtml = b.templates.length
         ? `<div style="display:flex;gap:10px;flex-wrap:wrap">${b.templates.map(t => `
-            <div class="teach-mini-exp" onclick="TeachingUI.openTemplateDetail('${esc(t.id)}')">
+            <div class="teach-mini-exp" onclick="TeachingUI.openTemplateDetail('${escJs(t.id)}')">
               <strong>${esc(t.title)}</strong>
               <div style="font-size:12px;color:#64748b;margin-top:2px">${esc(t.course || '实验课程')} · 预计 ${t.durationMinutes} 分钟</div>
             </div>`).join('')}</div>`
@@ -211,7 +212,7 @@
         return;
       }
       grid.innerHTML = state.templates.map(t => `
-        <div class="card card-hover" style="cursor:pointer" onclick="TeachingUI.openTemplateDetail('${esc(t.id)}')">
+        <div class="card card-hover" style="cursor:pointer" onclick="TeachingUI.openTemplateDetail('${escJs(t.id)}')">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
             <span class="pill-mini pill-blue">${esc(t.course || '综合实训')}</span>
             <span style="font-size:12px;color:#64748b">v${t.version || 1} · 约 ${t.durationMinutes} 分钟</span>
@@ -233,15 +234,15 @@
       const stCls = ORDER_ST_CLS[c.orderState] || 'pill-gray';
       const item = c.item;
       const orderBtn = c.latestRental
-        ? `<button class="btn btn-outline btn-sm" style="font-size:12px" onclick="TeachingUI.openLinkedOrder('${esc(c.latestRental.id)}')">查看原订单 (${esc(root.rentalStatusLabel(c.latestRental))})</button>`
+        ? `<button class="btn btn-outline btn-sm" style="font-size:12px" onclick="TeachingUI.openLinkedOrder('${escJs(c.latestRental.id)}')">查看原订单 (${esc(root.rentalStatusLabel(c.latestRental))})</button>`
         : '';
       const applyBtn = item && c.kind !== 'consumable'
-        ? `<button class="btn btn-primary btn-sm" style="font-size:12px" onclick="TeachingUI.applyFromChecklist('${esc(item.id)}','${esc(c.id)}','${esc(ctx.templateId)}','${esc(ctx.sessionId || '')}','${esc(ctx.groupName || '')}',${c.quantity || 1},'${esc(ctx.title || '')}')">${c.bookingMode === 'timeslot' ? '预约时段' : '申请借用'}</button>`
+        ? `<button class="btn btn-primary btn-sm" style="font-size:12px" onclick="TeachingUI.applyFromChecklist('${escJs(item.id)}','${escJs(c.id)}','${escJs(ctx.templateId)}','${escJs(ctx.sessionId || '')}','${escJs(ctx.groupName || '')}',${c.quantity || 1},'${escJs(ctx.title || '')}')">${c.bookingMode === 'timeslot' ? '预约时段' : '申请借用'}</button>`
         : '';
       const altBtns = (c.altItems || []).map(ai =>
-        `<button class="btn btn-outline btn-sm" style="font-size:11.5px;border-color:#059669;color:#047857" onclick="TeachingUI.applyFromChecklist('${esc(ai.id)}','${esc(c.id)}','${esc(ctx.templateId)}','${esc(ctx.sessionId || '')}','${esc(ctx.groupName || '')}',${c.quantity || 1},'${esc(ctx.title || '')}（替代型号）')">改用替代：${esc(ai.name)} (余${ai.availableStock})</button>`
+        `<button class="btn btn-outline btn-sm" style="font-size:11.5px;border-color:#059669;color:#047857" onclick="TeachingUI.applyFromChecklist('${escJs(ai.id)}','${escJs(c.id)}','${escJs(ctx.templateId)}','${escJs(ctx.sessionId || '')}','${escJs(ctx.groupName || '')}',${c.quantity || 1},'${escJs(ctx.title || '')}（替代型号）')">改用替代：${esc(ai.name)} (余${ai.availableStock})</button>`
       ).join('');
-      const guideBtn = item ? `<button class="btn btn-outline btn-sm" style="font-size:11.5px" onclick="showDetailPage('${esc(item.id)}')">看手册/详情</button>` : '';
+      const guideBtn = item ? `<button class="btn btn-outline btn-sm" style="font-size:11.5px" onclick="showDetailPage('${escJs(item.id)}')">看手册/详情</button>` : '';
       return `<div class="teach-chk-row ${c.orderState === 'attention' ? 'chk-warn' : ''}">
         <div style="flex:1;min-width:220px">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
@@ -280,8 +281,8 @@
             ${done ? '<span class="pill-mini pill-green">✓ 已完成</span>' : ''}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${opts.sessionId ? `<button class="btn btn-outline btn-sm" onclick="TeachingUI.toggleStepDone('${esc(opts.sessionId)}','${esc(s.id)}')">${done ? '取消完成标记' : '✓ 标记完成此步'}</button>` : ''}
-            ${opts.sessionId ? `<button class="btn btn-warning btn-sm" onclick="TeachingUI.openHelpModal('${esc(opts.sessionId)}','${esc(s.id)}','${esc(s.title)}')">✋ 本步举手求助</button>` : ''}
+            ${opts.sessionId ? `<button class="btn btn-outline btn-sm" onclick="TeachingUI.toggleStepDone('${escJs(opts.sessionId)}','${escJs(s.id)}')">${done ? '取消完成标记' : '✓ 标记完成此步'}</button>` : ''}
+            ${opts.sessionId ? `<button class="btn btn-warning btn-sm" onclick="TeachingUI.openHelpModal('${escJs(opts.sessionId)}','${escJs(s.id)}','${escJs(s.title)}')">✋ 本步举手求助</button>` : ''}
           </div>
         </div>
         <div class="teach-step-grid">
@@ -352,13 +353,18 @@
   }
 
   function consumeRentalContext() {
-    const ctx = state.activeRentalContext;
+    // Return active context without clearing prematurely so 409 conflict retries keep the experiment link
+    return state.activeRentalContext;
+  }
+
+  function clearRentalContext() {
     state.activeRentalContext = null;
-    return ctx;
+    state.returnAfterRental = null;
   }
 
   async function onAfterRentalSubmitted() {
     const ret = state.returnAfterRental;
+    state.activeRentalContext = null;
     state.returnAfterRental = null;
     if (!ret) return;
     if (ret.type === 'session') await openSessionWorkspace(ret.id, state.activeStepId || '');
@@ -389,7 +395,7 @@
       const itemsById = new Map((root.allItems || []).map(i => [i.id, i]));
       listEl.innerHTML = state.resources.map(r => {
         const linkedBtns = (r.linkedItemIds || []).map(id => itemsById.get(id)).filter(Boolean).map(it =>
-          `<button class="btn btn-outline btn-sm" style="font-size:11.5px;padding:3px 9px" onclick="showDetailPage('${esc(it.id)}')">📦 ${esc(it.name)} (${esc(it.code)})</button>`
+          `<button class="btn btn-outline btn-sm" style="font-size:11.5px;padding:3px 9px" onclick="showDetailPage('${escJs(it.id)}')">📦 ${esc(it.name)} (${esc(it.code)})</button>`
         ).join('');
         return `<div style="margin-bottom:10px">
           ${renderResourceCard(r)}
@@ -432,9 +438,9 @@
               ${s.myEnrollment ? `<div style="font-size:12.5px;color:#059669;margin-top:4px;font-weight:600">✓ 已加入：${esc(s.myEnrollment.groupName)}（${esc(s.myEnrollment.tableNo)}） · 提交状态：${esc(SUB_ST_LABEL[s.myEnrollment.submissionStatus] || '未提交')}</div>` : ''}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              ${s.enrolled ? `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openSessionWorkspace('${esc(s.id)}')">进入实训工作台 →</button>`
-                : `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openJoinModal('${esc(s.id)}','${esc(s.joinCode)}')">确认小组并加入</button>`}
-              ${s.canManage ? `<button class="btn btn-outline btn-sm" onclick="switchPage('dispatch');TeachingUI.openTaDesk('${esc(s.id)}')">进入助教台 (${s.openHelpCount}待处理)</button>` : ''}
+              ${s.enrolled ? `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openSessionWorkspace('${escJs(s.id)}')">进入实训工作台 →</button>`
+                : `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openJoinModal('${escJs(s.id)}','${escJs(s.joinCode)}')">确认小组并加入</button>`}
+              ${s.canManage ? `<button class="btn btn-outline btn-sm" onclick="switchPage('dispatch');TeachingUI.openTaDesk('${escJs(s.id)}')">进入助教台 (${s.openHelpCount}待处理)</button>` : ''}
             </div>
           </div>
         </div>`).join('');
@@ -495,7 +501,7 @@
             </div>
             <div style="color:#475569;margin-top:3px">${esc(n.content)}</div>
             <div style="margin-top:4px;display:flex;gap:8px">
-              ${n.stepId ? `<button class="btn btn-outline btn-sm" style="font-size:11.5px;padding:2px 8px" onclick="TeachingUI.scrollToStep('${esc(n.stepId)}')">跳至对应步骤 →</button>` : ''}
+              ${n.stepId ? `<button class="btn btn-outline btn-sm" style="font-size:11.5px;padding:2px 8px" onclick="TeachingUI.scrollToStep('${escJs(n.stepId)}')">跳至对应步骤 →</button>` : ''}
             </div>
           </div>`).join('')}
         </div>` : '';
@@ -512,7 +518,7 @@
           ${en.submissionFeedback ? `<div style="margin-bottom:10px;padding:8px 12px;border-radius:8px;background:#eef2ff;color:#312e81;font-size:13px"><strong>教师/助教审阅意见：</strong>${esc(en.submissionFeedback)}</div>` : ''}
           <textarea class="input" id="ws-submission-text" rows="3" placeholder="填写本组实验实测数据、关键结论、问题复盘或作品照片链接...">${esc(en.submissionText || '')}</textarea>
           <div style="display:flex;justify-content:flex-end;margin-top:8px">
-            <button class="btn btn-primary btn-sm" onclick="TeachingUI.submitSessionResult('${esc(s.id)}')">提交实验结果</button>
+            <button class="btn btn-primary btn-sm" onclick="TeachingUI.submitSessionResult('${escJs(s.id)}')">提交实验结果</button>
           </div>
         </div>` : '';
 
@@ -520,8 +526,8 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
           <button class="btn btn-outline btn-sm" onclick="TeachingUI.loadMyTrainingPage()">← 返回我的实训</button>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${s.canManage ? `<button class="btn btn-outline btn-sm" onclick="switchPage('dispatch');TeachingUI.openTaDesk('${esc(s.id)}')">切换至助教台</button>` : ''}
-            <button class="btn btn-outline btn-sm" onclick="TeachingUI.openSessionWorkspace('${esc(s.id)}')">刷新实时状态</button>
+            ${s.canManage ? `<button class="btn btn-outline btn-sm" onclick="switchPage('dispatch');TeachingUI.openTaDesk('${escJs(s.id)}')">切换至助教台</button>` : ''}
+            <button class="btn btn-outline btn-sm" onclick="TeachingUI.openSessionWorkspace('${escJs(s.id)}')">刷新实时状态</button>
           </div>
         </div>
         <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#fff">
@@ -533,7 +539,7 @@
             </div>
             <div style="font-size:12px;background:rgba(255,255,255,.12);padding:8px 12px;border-radius:10px">
               加入码：<strong>${esc(s.joinCode)}</strong>
-              <button class="btn btn-outline btn-sm" style="margin-left:8px;color:#fff;border-color:rgba(255,255,255,.35);padding:2px 8px;font-size:11.5px" onclick="TeachingUI.copyJoinLink('${esc(s.joinCode)}')">复制邀请链接</button>
+              <button class="btn btn-outline btn-sm" style="margin-left:8px;color:#fff;border-color:rgba(255,255,255,.35);padding:2px 8px;font-size:11.5px" onclick="TeachingUI.copyJoinLink('${escJs(s.joinCode)}')">复制邀请链接</button>
             </div>
           </div>
         </div>
@@ -583,8 +589,8 @@
       ${incBox}
       <div class="incident-meta"><span>首次求助：${esc(bjTime(h.firstRequestedAt))}</span>${h.handlerName ? `<span>处理助教：${esc(h.handlerName)}</span>` : ''}</div>
       ${h.status === 'answered' ? `<div class="incident-actions">
-        <button class="btn btn-success btn-sm" onclick="TeachingUI.confirmHelp('${esc(h.id)}',true)">✓ 已解决</button>
-        <button class="btn btn-danger btn-sm" onclick="TeachingUI.confirmHelp('${esc(h.id)}',false)">↻ 仍需帮助（回到队列）</button>
+        <button class="btn btn-success btn-sm" onclick="TeachingUI.confirmHelp('${escJs(h.id)}',true)">✓ 已解决</button>
+        <button class="btn btn-danger btn-sm" onclick="TeachingUI.confirmHelp('${escJs(h.id)}',false)">↻ 仍需帮助（回到队列）</button>
       </div>` : ''}
     </div>`;
   }
@@ -731,7 +737,7 @@
         const relatedTip = h.relatedCount > 0 && h.status !== 'resolved'
           ? `<div style="margin:6px 0;padding:5px 9px;border-radius:6px;background:#eef2ff;color:#3730a3;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <span>⚡ 可能相关：本场同步骤同类问题还有 <strong>${h.relatedCount}</strong> 个小组</span>
-              <button class="btn btn-outline btn-sm" style="font-size:11.5px;padding:2px 8px" onclick="TeachingUI.selectRelatedGroup('${esc(h.id)}')">一键勾选同类组批量答复</button>
+              <button class="btn btn-outline btn-sm" style="font-size:11.5px;padding:2px 8px" onclick="TeachingUI.selectRelatedGroup('${escJs(h.id)}')">一键勾选同类组批量答复</button>
             </div>` : '';
         const incLink = h.incident ? `<div style="margin-top:5px;font-size:12px;color:#991b1b">🔧 已关联报修工单：<strong>${esc(h.incident.itemName)} (${esc(h.incident.itemCode)})</strong> · ${h.incident.status === 'resolved' ? '已修复' : h.incident.status === 'in_progress' ? '维修中' : '待响应'}</div>` : '';
         return `<div class="incident-item ${h.status === 'pending' ? 'sev-critical' : h.status === 'resolved' ? 'st-resolved' : 'sev-medium'}">
@@ -754,10 +760,10 @@
           ${incLink}
           <div class="incident-meta"><span>求助人：${esc(h.requesterName)}</span><span>处理人：${esc(h.handlerName || '未接单')}</span><span>首次求助：${esc(bjTime(h.firstRequestedAt))}</span></div>
           <div class="incident-actions">
-            ${h.status === 'pending' ? `<button class="btn btn-outline btn-sm" onclick="TeachingUI.claimHelp('${esc(h.id)}')">接单处理</button>` : ''}
-            ${h.status !== 'resolved' ? `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openReplyModal(['${esc(h.id)}'])">答复并引用资料</button>` : ''}
-            <button class="btn btn-outline btn-sm" style="border-color:#dc2626;color:#b91c1c" onclick="TeachingUI.escalateHelp('${esc(h.id)}')">${h.incidentId ? '查看已转工单' : '🔧 转设备报修'}</button>
-            ${(h.replies || []).length ? `<button class="btn btn-outline btn-sm" style="border-color:#059669;color:#047857" onclick="TeachingUI.openFaqDraftFromHelp('${esc(h.id)}')">💡 沉淀为常见问题</button>` : ''}
+            ${h.status === 'pending' ? `<button class="btn btn-outline btn-sm" onclick="TeachingUI.claimHelp('${escJs(h.id)}')">接单处理</button>` : ''}
+            ${h.status !== 'resolved' ? `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openReplyModal(['${escJs(h.id)}'])">答复并引用资料</button>` : ''}
+            <button class="btn btn-outline btn-sm" style="border-color:#dc2626;color:#b91c1c" onclick="TeachingUI.escalateHelp('${escJs(h.id)}')">${h.incidentId ? '查看已转工单' : '🔧 转设备报修'}</button>
+            ${(h.replies || []).length ? `<button class="btn btn-outline btn-sm" style="border-color:#059669;color:#047857" onclick="TeachingUI.openFaqDraftFromHelp('${escJs(h.id)}')">💡 沉淀为常见问题</button>` : ''}
           </div>
         </div>`;
       }).join('') : '<div class="empty-state"><p>当前场次暂无求助队列</p></div>';
@@ -771,7 +777,7 @@
         </div>
         <div class="card">
           <div class="card-title" style="margin-bottom:10px">各步骤求助热点统计（点击查看对应记录）</div>
-          ${analytics.byStep.length ? analytics.byStep.map(st => `<div class="top-item-row" style="cursor:pointer" onclick="TeachingUI.filterTaStep('${esc(st.stepId)}')">
+          ${analytics.byStep.length ? analytics.byStep.map(st => `<div class="top-item-row" style="cursor:pointer" onclick="TeachingUI.filterTaStep('${escJs(st.stepId)}')">
             <strong>${esc(st.stepTitle)}</strong>
             <div style="display:flex;gap:8px"><span class="pill-mini pill-blue">求助 ${st.total}</span><span class="pill-mini pill-green">已解 ${st.resolved}</span><span class="pill-mini pill-red">转报修 ${st.escalated}</span></div>
           </div>`).join('') : '<div style="font-size:13px;color:var(--text-muted)">暂无步骤统计</div>'}
@@ -785,8 +791,8 @@
               <select class="input" style="width:auto;max-width:340px;padding:6px 10px;font-size:13px" onchange="TeachingUI.openTaDesk(this.value)">${sessOpts}</select>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-outline btn-sm" onclick="TeachingUI.copyJoinLink('${esc(curSess.joinCode)}')">复制加入链接 (${esc(curSess.joinCode)})</button>
-              <button class="btn btn-outline btn-sm" onclick="TeachingUI.openSessionNoticeModal('${esc(curSess.id)}')">📢 发本场修正提醒</button>
+              <button class="btn btn-outline btn-sm" onclick="TeachingUI.copyJoinLink('${escJs(curSess.joinCode)}')">复制加入链接 (${esc(curSess.joinCode)})</button>
+              <button class="btn btn-outline btn-sm" onclick="TeachingUI.openSessionNoticeModal('${escJs(curSess.id)}')">📢 发本场修正提醒</button>
               <button class="btn btn-primary btn-sm" ${selectedCount ? '' : 'disabled'} onclick="TeachingUI.openReplyModal([...TeachingUI._selectedBatch()])">批量答复已选 (${selectedCount})</button>
             </div>
           </div>
@@ -818,13 +824,17 @@
     catch (e) { toast(e.message, 'error'); await loadTaDesk(); }
   }
 
-  function openReplyModal(ids) {
-    if (!ids.length) { toast('请先勾选至少一条求助', 'error'); return; }
-    $('ta-reply-ids').value = JSON.stringify(ids);
-    const names = ids.map(id => { const h = state.taHelps.find(x => x.id === id); return h ? `${h.groupName}(${h.tableNo})` : id; });
-    $('ta-reply-targets').textContent = `发送对象（共 ${ids.length} 组）：` + names.join('、');
+  async function openReplyModal(ids) {
+    const list = Array.isArray(ids) ? ids : [...state.selectedBatchIds];
+    if (!list.length) { toast('请先勾选至少一条求助', 'error'); return; }
+    $('ta-reply-ids').value = JSON.stringify(list);
+    const names = list.map(id => { const h = state.taHelps.find(x => x.id === id); return h ? `${h.groupName}(${h.tableNo})` : id; });
+    $('ta-reply-targets').textContent = `发送对象（共 ${list.length} 组）：` + names.join('、');
     $('ta-reply-text').value = '';
     $('ta-reply-image-url').value = '';
+    if (!state.resources.length) {
+      try { state.resources = await api('GET', '/teaching/resources'); } catch {}
+    }
     const sel = $('ta-reply-resource');
     sel.innerHTML = '<option value="">不引用额外资料</option>' + (state.resources || []).map(r => `<option value="${esc(r.id)}">[${esc(RES_TYPE_LABEL[r.type] || r.type)}] ${esc(r.title)}</option>`).join('');
     $('ta-reply-modal').classList.remove('hidden');
@@ -972,9 +982,9 @@
             <td><span class="pill-mini ${t.status === 'published' ? 'pill-green' : t.status === 'draft' ? 'pill-amber' : 'pill-gray'}">${t.status === 'published' ? '已发布' : t.status === 'draft' ? '草稿' : '已下架'}</span></td>
             <td>${t.checklistCount}项 / ${t.stepCount}步</td>
             <td><div style="display:flex;gap:4px;flex-wrap:wrap">
-              <button class="btn btn-outline btn-sm" onclick="TeachingUI.openTemplateDetail('${esc(t.id)}')">预览</button>
-              <button class="btn btn-outline btn-sm" onclick="TeachingUI.toggleTemplateStatus('${esc(t.id)}','${t.status === 'published' ? 'archived' : 'published'}')">${t.status === 'published' ? '下架' : '发布'}</button>
-              ${t.status === 'published' ? `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openCreateSessionModal('${esc(t.id)}')">开实训场次</button>` : ''}
+              <button class="btn btn-outline btn-sm" onclick="TeachingUI.openTemplateDetail('${escJs(t.id)}')">预览</button>
+              <button class="btn btn-outline btn-sm" onclick="TeachingUI.toggleTemplateStatus('${escJs(t.id)}','${t.status === 'published' ? 'archived' : 'published'}')">${t.status === 'published' ? '下架' : '发布'}</button>
+              ${t.status === 'published' ? `<button class="btn btn-primary btn-sm" onclick="TeachingUI.openCreateSessionModal('${escJs(t.id)}')">开实训场次</button>` : ''}
             </div></td>
           </tr>`).join('')}</tbody></table></div>`;
       } else if (state.adminSubTab === 'resources') {
@@ -988,7 +998,7 @@
             <td>${r.scope === 'public' ? '公开' : r.scope === 'course' ? '课程：' + esc(r.scopeValue) : '场次限定'}</td>
             <td><div style="display:flex;gap:4px">
               ${r.url ? `<a class="btn btn-outline btn-sm" href="${escUrl(r.url)}" target="_blank">打开</a>` : ''}
-              <button class="btn btn-danger btn-sm" onclick="TeachingUI.deleteResource('${esc(r.id)}')">删除</button>
+              <button class="btn btn-danger btn-sm" onclick="TeachingUI.deleteResource('${escJs(r.id)}')">删除</button>
             </div></td>
           </tr>`).join('')}</tbody></table></div>`;
       } else if (state.adminSubTab === 'sessions') {
@@ -1000,8 +1010,8 @@
             <td><span class="pill-mini ${s.status === 'active' ? 'pill-green' : s.status === 'ended' ? 'pill-gray' : 'pill-blue'}">${esc(s.status)}</span></td>
             <td>${s.enrollmentCount}人 / ${s.openHelpCount}待处理</td>
             <td><div style="display:flex;gap:4px">
-              <button class="btn btn-outline btn-sm" onclick="TeachingUI.copyJoinLink('${esc(s.joinCode)}')">复制链接</button>
-              <button class="btn btn-primary btn-sm" onclick="switchPage('dispatch');TeachingUI.openTaDesk('${esc(s.id)}')">助教台</button>
+              <button class="btn btn-outline btn-sm" onclick="TeachingUI.copyJoinLink('${escJs(s.joinCode)}')">复制链接</button>
+              <button class="btn btn-primary btn-sm" onclick="switchPage('dispatch');TeachingUI.openTaDesk('${escJs(s.id)}')">助教台</button>
             </div></td>
           </tr>`).join('')}</tbody></table></div>`;
       } else if (state.adminSubTab === 'faqs') {
@@ -1012,7 +1022,7 @@
           </div>
           <div style="font-size:12.5px;color:#334155"><strong>现象：</strong>${esc(f.symptom)}<br><strong>解决：</strong>${esc(f.solution)}</div>
           <div class="incident-actions">
-            ${f.status !== 'published' ? `<button class="btn btn-success btn-sm" onclick="TeachingUI.publishFaq('${esc(f.id)}')">✓ 正式发布至步骤与器材页</button>` : ''}
+            ${f.status !== 'published' ? `<button class="btn btn-success btn-sm" onclick="TeachingUI.publishFaq('${escJs(f.id)}')">✓ 正式发布至步骤与器材页</button>` : ''}
           </div>
         </div>`).join('') : '<div class="empty-state"><p>暂无常见问题卡</p></div>';
       } else {
@@ -1023,7 +1033,7 @@
           </div>
           <div style="font-size:13px">${esc(fb.description)}</div>
           <div style="font-size:12px;color:#475569;margin-top:4px">受影响实验：${(fb.affectedTemplates || []).map(t => esc(t.title)).join('、') || '无'} · 受影响设备：${(fb.affectedItems || []).map(i => esc(i.name)).join('、') || '无'}</div>
-          ${fb.status === 'open' ? `<div class="incident-actions"><button class="btn btn-primary btn-sm" onclick="TeachingUI.resolveFeedback('${esc(fb.id)}')">标记已修复</button></div>` : ''}
+          ${fb.status === 'open' ? `<div class="incident-actions"><button class="btn btn-primary btn-sm" onclick="TeachingUI.resolveFeedback('${escJs(fb.id)}')">标记已修复</button></div>` : ''}
         </div>`).join('') : '<div class="empty-state"><p>暂无资料失效反馈</p></div>';
       }
       host.innerHTML = tabsBar + body;
@@ -1146,6 +1156,7 @@
     openTemplateDetail,
     applyFromChecklist,
     consumeRentalContext,
+    clearRentalContext,
     onAfterRentalSubmitted,
     openLinkedOrder,
     loadManualsPage,
