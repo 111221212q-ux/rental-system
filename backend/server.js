@@ -151,6 +151,19 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
     if (store.find('users', 'email', email)) fail(400, '该邮箱已被注册');
     await sendCode(email, 'register'); res.json({ message: '验证码已发送到您的邮箱' });
   });
+  const recordAudit = ({ actor = null, actorName = '', actorRole = '', action, level = 'info', target = '', detail = '' }) => {
+    try {
+      store.insert('audit_logs', {
+        actorId: actor?.id || '',
+        actorName: actorName || actor?.nickname || actor?.username || '匿名访客',
+        actorRole: actorRole || actor?.role || 'anonymous',
+        action: String(action || 'unknown').slice(0, 60),
+        level: ['info','warn','security'].includes(level) ? level : 'info',
+        target: String(target || '').slice(0, 120),
+        detail: String(detail || '').slice(0, 300)
+      });
+    } catch {}
+  };
   app.post('/api/auth/register', async (req, res) => {
     const username = text(req.body.username, '学号', 20, true);
     if (!/^\d{13}$/.test(username)) fail(400, '学号必须是13位数字');
@@ -165,15 +178,20 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       if (id) store.remove('verification_codes', id);
       return result;
     });
+    recordAudit({ actor: user, action: 'user_register', target: username, detail: `新用户注册（邮箱验证：${configured ? '已通过' : '未启用'}）` });
     res.status(201).json({ message: '注册成功', token: token(user), user: publicUser(user) });
   });
   app.post('/api/auth/login', async (req, res) => {
     const username = text(req.body.username, '学号', 20, true);
     const password = typeof req.body.password === 'string' ? req.body.password : '';
     const user = store.find('users', 'username', username);
-    if (!user || !user.active || !await bcrypt.compare(password, user.password)) fail(401, '学号或密码错误');
+    if (!user || !user.active || !await bcrypt.compare(password, user.password)) {
+      recordAudit({ actorName: username, actorRole: user?.role || 'anonymous', action: 'login_failed', level: 'security', target: username, detail: !user ? '账号不存在' : !user.active ? '已禁用账号尝试登录' : '密码校验失败' });
+      fail(401, '学号或密码错误');
+    }
     const current = store.get('users', user.id);
     if (!current.active || current.password !== user.password) fail(401, '登录已失效，请重新登录');
+    recordAudit({ actor: current, action: 'login_success', target: current.username, detail: '账号登录成功' });
     res.json({ message: '登录成功', token: token(current), user: publicUser(current) });
   });
   app.get('/api/auth/me', auth, (req, res) => res.json({ user: publicUser(req.user) }));
@@ -201,6 +219,7 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       if (current.password !== req.user.password) fail(409, '密码已修改，请重新登录');
       return store.update('users', current.id, { password: hashed, passwordVersion: current.passwordVersion + 1 });
     });
+    recordAudit({ actor: user, action: 'password_change', level: 'security', target: user.username, detail: '修改密码并吊销所有旧 JWT 令牌' });
     res.json({ message: '密码修改成功', token: token(user), user: publicUser(user) });
   });
   app.post('/api/auth/send-verification', auth, async (req, res) => { await sendCode(req.user.email, 'profile', req.user.id); res.json({ message: '验证码已发送到您的邮箱' }); });
@@ -248,19 +267,27 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
     const legacyBlocked = store.all('rentals').some(r => r.itemId === item.id && r.bookingMode === 'daily' && openStatuses.has(r.status));
     res.json({ date, capacity: equipmentCapacity(store, item), bookings, legacyBlocked });
   });
-  app.post('/api/items', auth, admin, (req, res) => res.status(201).json({ message: '物品添加成功', item: store.insert('items', itemFields(req.body)) }));
+  app.post('/api/items', auth, admin, (req, res) => {
+    const item = store.insert('items', itemFields(req.body));
+    recordAudit({ actor: req.user, action: 'item_create', target: `${item.name} (${item.code})`, detail: `新增物品，库存 ${item.totalStock}，类别 ${item.category}` });
+    res.status(201).json({ message: '物品添加成功', item });
+  });
   app.put('/api/items/:id', auth, admin, (req, res) => {
     expireRentals();
     const item = store.transaction(() => store.update('items', req.params.id, itemFields(req.body, find('items', req.params.id, '物品不存在'))));
+    recordAudit({ actor: req.user, action: 'item_update', target: `${item.name} (${item.code})`, detail: `更新物品配置，总库存 ${item.totalStock}` });
     res.json({ message: '物品更新成功', item });
   });
   app.delete('/api/items/:id', auth, admin, (req, res) => {
     expireRentals();
-    store.transaction(() => {
-      find('items', req.params.id, '物品不存在');
+    const removed = store.transaction(() => {
+      const target = find('items', req.params.id, '物品不存在');
       if (store.all('rentals').some(r => r.itemId === req.params.id && ['pending','approved','active'].includes(r.status))) fail(400, '该物品存在未结束的租借，无法删除');
       store.remove('items', req.params.id);
-    }); res.json({ message: '物品删除成功' });
+      return target;
+    });
+    recordAudit({ actor: req.user, action: 'item_delete', level: 'warn', target: `${removed.name} (${removed.code})`, detail: '删除物品（已完成租借与工单快照保留）' });
+    res.json({ message: '物品删除成功' });
   });
   app.put('/api/items/:id/stock', auth, admin, (req, res) => {
     expireRentals();
@@ -316,8 +343,16 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       return store.get('rentals', rental.id);
     });
   }
-  app.put('/api/rentals/:id/approve', auth, admin, (req, res) => res.json({ message: '申请已处理', rental: rentalDTO(decide(req)) }));
-  app.put('/api/rentals/:id/reject', auth, admin, (req, res) => res.json({ message: '申请已拒绝', rental: rentalDTO(decide(req, true)) }));
+  app.put('/api/rentals/:id/approve', auth, admin, (req, res) => {
+    const rental = decide(req);
+    recordAudit({ actor: req.user, action: rental.status === 'approved' ? 'rental_approve' : 'rental_reject', target: `${rental.itemName} (${rental.itemCode})`, detail: `审批结果：${rental.status}${rental.adminNotes ? '，备注：' + rental.adminNotes : ''}` });
+    res.json({ message: '申请已处理', rental: rentalDTO(rental) });
+  });
+  app.put('/api/rentals/:id/reject', auth, admin, (req, res) => {
+    const rental = decide(req, true);
+    recordAudit({ actor: req.user, action: 'rental_reject', level: 'warn', target: `${rental.itemName} (${rental.itemCode})`, detail: `拒绝申请${rental.adminNotes ? '，原因：' + rental.adminNotes : ''}` });
+    res.json({ message: '申请已拒绝', rental: rentalDTO(rental) });
+  });
   app.put('/api/rentals/:id/pickup', auth, admin, (req, res) => {
     expireRentals();
     const rental = store.transaction(() => {
@@ -329,7 +364,9 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       setStock(item, item.availableStock - r.quantity);
       store.update('users', r.userId, { firstRental: false });
       return store.update('rentals', r.id, { status: 'active', pickedAt: new Date().toISOString() });
-    }); res.json({ message: '已确认领取', rental: rentalDTO(rental) });
+    });
+    recordAudit({ actor: req.user, action: 'rental_pickup', target: `${rental.itemName} ×${rental.quantity}`, detail: '确认线下领取并扣减库存' });
+    res.json({ message: '已确认领取', rental: rentalDTO(rental) });
   });
   app.put('/api/rentals/:id/return', auth, admin, (req, res) => {
     const rental = store.transaction(() => {
@@ -340,7 +377,9 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       if (item.availableStock + r.quantity > item.totalStock) fail(409, '库存记录不一致，请先核对库存');
       setStock(item, item.availableStock + r.quantity);
       return store.update('rentals', r.id, { status: 'returned', actualReturnDate: new Date().toISOString() });
-    }); res.json({ message: '归还成功', rental: rentalDTO(rental) });
+    });
+    recordAudit({ actor: req.user, action: 'rental_return', target: `${rental.itemName} ×${rental.quantity}`, detail: '确认归还并恢复库存' });
+    res.json({ message: '归还成功', rental: rentalDTO(rental) });
   });
   app.delete('/api/rentals/:id', auth, admin, (req, res) => {
     store.transaction(() => { const r = find('rentals', req.params.id, '租借记录不存在'); if (r.status === 'active') fail(400, '请先归还物品，再删除租借记录'); store.remove('rentals', r.id); });
@@ -371,11 +410,15 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
   app.put('/api/admin/users/:id/role', auth, superadmin, (req, res) => {
     const u = editableUser(req);
     if (!['user','admin'].includes(req.body.role)) fail(400, '无效的角色');
-    store.update('users', u.id, { role: req.body.role }); res.json({ message: '用户角色已更新', role: req.body.role });
+    store.update('users', u.id, { role: req.body.role });
+    recordAudit({ actor: req.user, action: 'user_role_change', level: 'security', target: u.username, detail: `权限变更为 ${req.body.role}` });
+    res.json({ message: '用户角色已更新', role: req.body.role });
   });
   app.put('/api/admin/users/:id/status', auth, superadmin, (req, res) => {
     const u = editableUser(req); if (typeof req.body.active !== 'boolean') fail(400, '用户状态无效');
-    store.update('users', u.id, { active: req.body.active }); res.json({ message: '用户状态已更新', active: req.body.active });
+    store.update('users', u.id, { active: req.body.active });
+    recordAudit({ actor: req.user, action: 'user_status_change', level: 'security', target: u.username, detail: req.body.active ? '启用账号' : '禁用账号' });
+    res.json({ message: '用户状态已更新', active: req.body.active });
   });
   app.delete('/api/admin/users/:id', auth, superadmin, (req, res) => {
     store.transaction(() => {
@@ -441,6 +484,7 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       itemId: item.id, itemCode: item.code, itemName: item.name,
       reporterId: req.user.id, type, severity, description, status: 'open'
     });
+    recordAudit({ actor: req.user, action: 'incident_report', level: severity === 'critical' ? 'warn' : 'info', target: `${item.name} (${item.code})`, detail: `[${type}/${severity}] ${description}` });
     res.status(201).json({ message: '异常工单已上报', incident: incidentDTO(row, req.user) });
   });
   app.put('/api/incidents/:id', auth, admin, (req, res) => {
@@ -453,6 +497,7 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       resolutionNotes,
       resolvedAt: status === 'resolved' ? new Date(clock()).toISOString() : null
     });
+    recordAudit({ actor: req.user, action: 'incident_update', target: `${updated.itemName} (${updated.itemCode})`, detail: `工单状态变更为 ${status}${resolutionNotes ? '：' + resolutionNotes : ''}` });
     res.json({ message: '异常工单状态已更新', incident: incidentDTO(updated, req.user) });
   });
   app.get('/api/dispatch/overview', auth, (req, res) => {
@@ -508,6 +553,119 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       },
       equipmentSchedules,
       recentEvents
+    });
+  });
+
+  // Lab Announcements
+  const announcementLevels = new Set(['info','warning','urgent']);
+  app.get('/api/announcements', auth, (_, res) => {
+    const rows = store.all('announcements').sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
+    res.json(rows);
+  });
+  app.post('/api/announcements', auth, admin, (req, res) => {
+    const title = text(req.body.title, '公告标题', 120, true);
+    const content = text(req.body.content, '公告内容', 1000, true);
+    const level = typeof req.body.level === 'string' && announcementLevels.has(req.body.level) ? req.body.level : 'info';
+    const pinned = req.body.pinned === undefined ? true : Boolean(req.body.pinned);
+    const row = store.insert('announcements', {
+      title, content, level, pinned,
+      authorId: req.user.id,
+      authorName: req.user.nickname || req.user.username
+    });
+    recordAudit({ actor: req.user, action: 'announcement_create', target: title, detail: `发布实验室公告（级别：${level}）` });
+    res.status(201).json({ message: '公告已发布', announcement: row });
+  });
+  app.delete('/api/announcements/:id', auth, admin, (req, res) => {
+    const row = find('announcements', req.params.id, '公告不存在');
+    store.remove('announcements', row.id);
+    recordAudit({ actor: req.user, action: 'announcement_delete', level: 'warn', target: row.title, detail: '删除实验室公告' });
+    res.json({ message: '公告已删除' });
+  });
+
+  // Security & Operations Audit Trail (Admin Only)
+  app.get('/api/audit-logs', auth, admin, (req, res) => {
+    const level = typeof req.query.level === 'string' && ['info','warn','security'].includes(req.query.level) ? req.query.level : '';
+    const action = typeof req.query.action === 'string' ? req.query.action.trim() : '';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 80, 1), 200);
+    let rows = store.all('audit_logs');
+    if (level) rows = rows.filter(r => r.level === level);
+    if (action) rows = rows.filter(r => r.action === action);
+    if (q) rows = rows.filter(r => `${r.actorName} ${r.action} ${r.target} ${r.detail}`.toLowerCase().includes(q));
+    res.json(rows.slice(0, limit));
+  });
+
+  // Visual Analytics Cockpit Overview (Admin Only)
+  app.get('/api/analytics/overview', auth, admin, (_, res) => {
+    expireRentals();
+    const items = store.all('items');
+    const rentals = store.all('rentals');
+    const incidents = store.all('incidents');
+    const logs = store.all('audit_logs');
+    const curDay = today();
+    const dailyTrend = [];
+    for (let offset = -6; offset <= 0; offset++) {
+      const d = new Date(Date.parse(curDay) + offset * dayMs).toISOString().slice(0, 10);
+      const dayRentals = rentals.filter(r => (r.createdAt ? new Date(r.createdAt).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' }).slice(0, 10) : r.startDate) === d || r.startDate === d);
+      const unique = new Map(dayRentals.map(r => [r.id, r]));
+      const list = [...unique.values()];
+      dailyTrend.push({
+        date: d,
+        label: d.slice(5),
+        total: list.length,
+        timeslot: list.filter(r => r.bookingMode === 'timeslot').length,
+        daily: list.filter(r => r.bookingMode !== 'timeslot').length
+      });
+    }
+    const categoryStats = categories.map(cat => {
+      const catItems = items.filter(i => i.category === cat);
+      const totalStock = catItems.reduce((s, i) => s + i.totalStock, 0);
+      const availableStock = catItems.reduce((s, i) => s + i.availableStock, 0);
+      const inUseStock = Math.max(0, totalStock - availableStock);
+      const catIds = new Set(catItems.map(i => i.id));
+      const openIncidents = incidents.filter(inc => inc.status !== 'resolved' && catIds.has(inc.itemId)).length;
+      return {
+        category: cat,
+        itemCount: catItems.length,
+        totalStock,
+        availableStock,
+        inUseStock,
+        utilizationPct: totalStock > 0 ? Math.round((inUseStock / totalStock) * 100) : 0,
+        openIncidents
+      };
+    });
+    const itemCountMap = new Map();
+    for (const r of rentals) {
+      const key = r.itemCode || r.itemName;
+      const cur = itemCountMap.get(key) || { itemCode: r.itemCode, itemName: r.itemName, count: 0 };
+      cur.count += 1;
+      itemCountMap.set(key, cur);
+    }
+    const topItems = [...itemCountMap.values()].sort((a, b) => b.count - a.count).slice(0, 5);
+    const statusCounts = { pending: 0, approved: 0, active: 0, returned: 0, rejected: 0, cancelled: 0 };
+    for (const r of rentals) if (statusCounts[r.status] !== undefined) statusCounts[r.status]++;
+    const byType = { hardware: 0, missing_part: 0, consumable: 0, calibration: 0, other: 0 };
+    for (const inc of incidents) if (byType[inc.type] !== undefined) byType[inc.type]++;
+    const resolvedInc = incidents.filter(i => i.status === 'resolved').length;
+    res.json({
+      generatedAt: new Date(clock()).toISOString(),
+      dailyTrend,
+      categoryStats,
+      topItems,
+      statusCounts,
+      incidentStats: {
+        total: incidents.length,
+        open: incidents.filter(i => i.status === 'open').length,
+        inProgress: incidents.filter(i => i.status === 'in_progress').length,
+        resolved: resolvedInc,
+        resolutionRate: incidents.length > 0 ? Math.round((resolvedInc / incidents.length) * 100) : 100,
+        byType
+      },
+      securityStats: {
+        totalLogs: logs.length,
+        securityAlerts: logs.filter(l => l.level === 'security').length,
+        failedLogins: logs.filter(l => l.action === 'login_failed').length
+      }
     });
   });
   app.get('/api/sms/status', auth, admin, (_, res) => res.json({ configured: emailService.isConfigured() }));

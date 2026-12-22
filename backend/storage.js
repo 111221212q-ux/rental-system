@@ -75,10 +75,35 @@ CREATE TABLE IF NOT EXISTS incidents (
  updatedAt TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS incidents_status_created ON incidents(status,createdAt);
+CREATE TABLE IF NOT EXISTS announcements (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 120),
+ content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 1000),
+ level TEXT NOT NULL DEFAULT 'info' CHECK(level IN ('info','warning','urgent')),
+ pinned INTEGER NOT NULL DEFAULT 1,
+ authorId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ authorName TEXT NOT NULL DEFAULT '实验室管理员',
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS announcements_pinned_created ON announcements(pinned,createdAt);
+CREATE TABLE IF NOT EXISTS audit_logs (
+ id TEXT PRIMARY KEY,
+ actorId TEXT NOT NULL DEFAULT '',
+ actorName TEXT NOT NULL,
+ actorRole TEXT NOT NULL DEFAULT 'anonymous',
+ action TEXT NOT NULL,
+ level TEXT NOT NULL DEFAULT 'info' CHECK(level IN ('info','warn','security')),
+ target TEXT NOT NULL DEFAULT '',
+ detail TEXT NOT NULL DEFAULT '',
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS audit_logs_created ON audit_logs(createdAt);
 `;
 
-const booleans = new Set(['active','firstRental','emailVerified','isTest','requireApproval','isPinned']);
-const tables = new Set(['users','items','rentals','comments','verification_codes','incidents']);
+const booleans = new Set(['active','firstRental','emailVerified','isTest','requireApproval','isPinned','pinned']);
+const tables = new Set(['users','items','rentals','comments','verification_codes','incidents','announcements','audit_logs']);
 const normalize = row => row && Object.fromEntries(Object.entries(row).map(([k,v]) => [k, booleans.has(k) ? !!v : v]));
 
 class Store {

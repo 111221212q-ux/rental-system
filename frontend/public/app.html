@@ -416,6 +416,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
     <div class="content">
       <!-- Dashboard -->
       <div id="page-dashboard" class="page">
+      <div id="dashboard-announcements" class="announce-strip hidden"></div>
       <div id="alert-bar" class="hidden"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:var(--danger)">逾期提醒</span><button class="btn btn-outline btn-sm" id="alert-toggle" onclick="toggleAlerts()" style="font-size:12px;padding:2px 10px">收起</button></div><div id="alert-list"></div></div>
         <div class="stats-grid" id="stats-grid">
           <div class="stat-card blue" style="cursor:pointer" onclick="switchPage('items')"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-items">-</div><div class="stat-label">可租物品</div></div></div>
@@ -510,6 +511,18 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
       <!-- My Rentals -->
       <div id="page-my-rentals" class="page hidden">
         <div class="page-header"><h2>我的租借</h2></div>
+        <div class="my-summary-strip" id="my-rentals-summary">
+          <div class="my-sum-card"><div class="my-sum-num" id="my-sum-total">0</div><div class="my-sum-label">累计申请记录</div></div>
+          <div class="my-sum-card"><div class="my-sum-num" style="color:#059669" id="my-sum-active">0</div><div class="my-sum-label">当前租借 / 使用中</div></div>
+          <div class="my-sum-card"><div class="my-sum-num" style="color:#d97706" id="my-sum-pending">0</div><div class="my-sum-label">待审核 / 待领取</div></div>
+          <div class="my-sum-card"><div class="my-sum-num" style="color:#4f46e5" id="my-sum-done">0</div><div class="my-sum-label">已归还 / 已完成</div></div>
+        </div>
+        <div class="filter-pills" id="my-rental-filters">
+          <button class="filter-pill active" onclick="setMyRentalFilter('all',this)">全部记录</button>
+          <button class="filter-pill" onclick="setMyRentalFilter('active',this)">进行中</button>
+          <button class="filter-pill" onclick="setMyRentalFilter('pending',this)">待审核 / 待领取</button>
+          <button class="filter-pill" onclick="setMyRentalFilter('done',this)">已归还 / 已结束</button>
+        </div>
         <div class="card" style="padding:0">
           <div class="table-wrap" style="border:none">
             <table><thead><tr><th>物品</th><th>数量</th><th>日期</th><th>归还</th><th>状态</th><th>操作</th></tr></thead><tbody id="my-rentals-table"></tbody></table>
@@ -562,7 +575,9 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
           <button class="tab-btn" onclick="switchAdminTab('active',this)">租借中</button>
           <button class="tab-btn" onclick="switchAdminTab('items',this)">物品管理</button>
           <button class="tab-btn" onclick="switchAdminTab('users',this)">用户管理</button>
-          <button class="tab-btn" onclick="switchAdminTab('stats',this)">数据统计</button>
+          <button class="tab-btn" onclick="switchAdminTab('stats',this)">可视化统计</button>
+          <button class="tab-btn" onclick="switchAdminTab('announcements',this)">实验室公告</button>
+          <button class="tab-btn" onclick="switchAdminTab('audit',this)">安全与操作审计</button>
         </div>
         <div id="admin-approvals" class="admin-tab">
           <div style="margin-bottom:8px"><input class="input" id="search-approvals" type="text" placeholder="搜索用户名或物品名..." oninput="renderAdminApprovals()" style="width:240px;padding:6px 10px;font-size:13px"></div>
@@ -642,6 +657,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
             </div>
             <div style="margin-top:8px;color:var(--text-muted)">在 Railway 环境变量中设置 EMAIL_USER（邮箱）和 EMAIL_PASS（QQ邮箱授权码），其他可选：EMAIL_HOST（默认 smtp.qq.com）、EMAIL_PORT（默认 465）</div>
           </div>
+          <div id="analytics-cockpit" class="analytics-grid"></div>
           <div class="card" style="margin-bottom:24px"><div class="card-header"><div><div class="card-title">租借状态分布</div></div></div>
             <div class="table-wrap"><table><thead><tr><th>状态</th><th>数量</th></tr></thead><tbody id="stats-breakdown"></tbody></table></div>
           </div>
@@ -652,6 +668,42 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
             </div>
             <div class="table-wrap" style="border:none">
               <table><thead id="stats-detail-thead"></thead><tbody id="stats-detail-tbody"></tbody></table>
+            </div>
+          </div>
+        </div>
+        <div id="admin-announcements" class="admin-tab hidden">
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><div><div class="card-title">发布实验室置顶公告</div><div class="card-desc">实时推送到全体师生仪表板顶部（支持普通通知 / 重要提醒 / 紧急安全告警）</div></div></div>
+            <div style="display:grid;grid-template-columns:1fr 180px;gap:12px;margin-bottom:10px">
+              <input class="input" id="ann-title" maxlength="120" placeholder="公告标题（例如：电赛备赛周 3D 打印机预约与安全规范）">
+              <select class="input" id="ann-level"><option value="info">普通通知（蓝）</option><option value="warning">重要提醒（黄）</option><option value="urgent">紧急安全（红）</option></select>
+            </div>
+            <textarea class="input" id="ann-content" rows="2" maxlength="1000" placeholder="输入具体公告内容、实验室值班时间或设备安全提示..." style="margin-bottom:10px"></textarea>
+            <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary btn-sm" id="ann-submit-btn" onclick="handleCreateAnnouncement()">立即发布并推送</button></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">已发布公告列表</div></div></div>
+            <div id="admin-announcements-list" style="font-size:13px;color:var(--text-muted)">正在加载公告...</div>
+          </div>
+        </div>
+        <div id="admin-audit" class="admin-tab hidden">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">全链路安全与操作审计日志</div><div class="card-desc">实时留痕登录成败（防暴力撞库）、密码改密吊销、审批核销、权限变更与故障处置</div></div>
+              <button class="btn btn-outline btn-sm" onclick="exportAuditLogs()">导出审计 CSV</button>
+            </div>
+            <div class="audit-toolbar">
+              <select class="input" id="audit-level-filter" onchange="loadAuditLogs()" style="width:auto;padding:6px 10px;font-size:13px">
+                <option value="">全部级别</option>
+                <option value="security">安全告警（登录失败/改密/权限变更）</option>
+                <option value="warn">敏感操作（拒绝/删除/紧急故障）</option>
+                <option value="info">常规业务操作</option>
+              </select>
+              <input class="input" id="audit-search" placeholder="搜索操作人、对象或详情..." oninput="loadAuditLogs()" style="width:240px;padding:6px 10px;font-size:13px">
+              <button class="btn btn-outline btn-sm" onclick="loadAuditLogs()">刷新日志</button>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>北京时间</th><th>级别</th><th>操作人（角色）</th><th>动作</th><th>目标对象</th><th>详细记录</th></tr></thead><tbody id="audit-logs-table"></tbody></table>
             </div>
           </div>
         </div>
@@ -817,6 +869,21 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
         <button class="btn btn-outline" onclick="closeResolveIncidentModal()">取消</button>
         <button class="btn btn-primary" id="res-inc-submit-btn" onclick="handleUpdateIncident()">保存处置结果</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Equipment Asset Sticker Modal -->
+<div id="qr-label-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeQrModal()">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header"><h3>实验室器材二维码门牌</h3><button class="modal-close" onclick="closeQrModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div id="qr-sticker-host"></div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick="copyQrDeepLink()">复制直达链接</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadQrSvg()">下载二维码门牌 (SVG)</button>
+        <button class="btn btn-outline btn-sm" onclick="window.print()">打印张贴</button>
       </div>
     </div>
   </div>
@@ -1000,6 +1067,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
   </div>
 </div>
 
+<script src="/qr-svg.js"></script>
 <script src="/rental-ui.js"></script>
 <script>
 const API_URL = '/api';
@@ -1205,7 +1273,9 @@ async function enterMain(){
   document.querySelectorAll('.admin-only').forEach(el=>{if(isAdmin)el.classList.remove('hidden');else el.classList.add('hidden')});
   updateDateTime();if(window._ct)_ct=null;_ct=setInterval(updateDateTime,10000);
   clearInterval(window._rentalRefreshTimer);window._rentalRefreshTimer=setInterval(refreshVisibleRentals,30000);
-  await loadData();switchPage('dashboard');
+  await loadData();
+  const deepItem=new URLSearchParams(location.search).get('item');
+  if(deepItem&&allItems.some(i=>i.id===deepItem)){showDetailPage(deepItem)}else{switchPage('dashboard')}
 }
 
 function updateDateTime(){
@@ -1283,6 +1353,7 @@ function renderDashboard(){
   const g=document.getElementById('dashboard-items');
   g.innerHTML=av.slice(0,6).map(i=>itemCard(i)).join('');
   loadDispatch(true);
+  loadAnnouncements();
 }
 
 // Items
@@ -1319,16 +1390,35 @@ function itemCard(item){
 }
 
 // My Rentals
+let myRentalFilter='all';
+function setMyRentalFilter(f,btn){
+  myRentalFilter=f;
+  document.querySelectorAll('#my-rental-filters .filter-pill').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderMyRentals();
+}
 function renderMyRentals(){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+  set('my-sum-total',myRentals.length);
+  set('my-sum-active',myRentals.filter(r=>r.status==='active').length);
+  set('my-sum-pending',myRentals.filter(r=>r.status==='pending'||r.status==='approved').length);
+  set('my-sum-done',myRentals.filter(r=>r.status==='returned').length);
+  const rf=typeof myRentalFilter==='string'?myRentalFilter:'all';
+  const rows=myRentals.filter(r=>{
+    if(rf==='active')return r.status==='active';
+    if(rf==='pending')return r.status==='pending'||r.status==='approved';
+    if(rf==='done')return ['returned','rejected','cancelled'].includes(r.status);
+    return true;
+  });
   const t=document.getElementById('my-rentals-table'),e=document.getElementById('my-rentals-empty');
-  if(myRentals.length===0){t.innerHTML='';e.classList.remove('hidden');return}
+  if(rows.length===0){t.innerHTML='';e.classList.remove('hidden');return}
   e.classList.add('hidden');
   const now=new Date();
   const sm={pending:'待审核',approved:'已通过（待线下领取）',rejected:'已拒绝',active:'租借中',returned:'已归还',overdue:'逾期',cancelled:'已取消'};
   const ac=adminContact||{wechat:'',phone:'',location:'15-234'};
   const contactStr=[ac.wechat&&`微信:${ac.wechat}`,ac.phone&&`电话:${ac.phone}`,`或去 ${ac.location} 领取`].filter(Boolean).join(' | ');
   const st={pending:'等待管理员审核',approved:contactStr||'请联系管理员线下领取物品',rejected:'申请未通过',active:'请在租期内联系管理员归还',returned:'',overdue:'已逾期，请尽快联系管理员',cancelled:'已取消'};
-  t.innerHTML=myRentals.map(r=>{
+  t.innerHTML=rows.map(r=>{
     const isOverdue=r.bookingMode!=='timeslot'&&r.status==='active'&&new Date(r.endDate)<now;
     const status=isOverdue?'overdue':r.status;
     return `<tr ${isOverdue?'style="background:#fef2f2"':''}>
@@ -1353,6 +1443,8 @@ function switchAdminTab(tab,btn){
   else if(tab==='items')renderAdminItems();
   else if(tab==='users')renderAdminUsers();
   else if(tab==='stats')renderAdminStats();
+  else if(tab==='announcements')loadAnnouncements();
+  else if(tab==='audit')loadAuditLogs();
 }
 
 function renderAdminApprovals(){
@@ -1449,6 +1541,7 @@ function renderAdminItems(){
     <td>${i.category}</td><td>${i.totalStock}/${i.availableStock}</td><td>${isFixedEquipment(i)?'按时段预约':i.maxRentalDays+'天'}</td>
     <td><span class="badge badge-${i.status}">${i.status==='available'?'可租借':i.status==='low_stock'?'库存不足':'不可租借'}</span></td>
     <td><div style="display:flex;gap:4px">
+      <button class="btn btn-outline btn-sm" onclick="openQrModal('${i.id}')">二维码</button>
       <button class="btn btn-outline btn-sm" onclick="showEditItemModal('${i.id}')">编辑</button>
       <button class="btn btn-danger btn-sm" onclick="deleteItem('${i.id}')">删除</button>
     </div></td>
@@ -1502,6 +1595,7 @@ function renderAdminStats(){
   const severeOverdue=overdue.filter(r=>Math.floor((now-new Date(r.endDate))/(86400000))>15);
   document.getElementById('admin-stat-severe-overdue').textContent=severeOverdue.length;
   checkSmsStatus();
+  loadAnalyticsCockpit();
   const b={};allRentals.forEach(r=>{b[r.status]=(b[r.status]||0)+1});
   const t=document.getElementById('stats-breakdown'),sm={pending:'待审核',approved:'已通过',rejected:'已拒绝',active:'租借中',returned:'已归还 / 已完成',overdue:'逾期',cancelled:'已取消'};
   if(Object.keys(b).length===0){t.innerHTML='<tr><td colspan="2" style="text-align:center;color:var(--text-muted);padding:24px">暂无数据</td></tr>';return}
@@ -1731,8 +1825,9 @@ function renderDetail(){
 
   // Datasheet + Incident report quick action
   const dsLink=i.datasheetUrl&&/^https?:\/\//i.test(i.datasheetUrl)?`<a href="${escUrl(i.datasheetUrl)}" target="_blank" class="btn btn-outline btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>查看数据手册</a>`:'';
+  const qrBtn=`<button class="btn btn-outline btn-sm" style="border-color:#4f46e5;color:#4338ca" onclick="openQrModal('${esc(i.id)}')">⊞ 生成二维码门牌</button>`;
   const incBtn=currentUser?`<button class="btn btn-outline btn-sm" style="border-color:#f59e0b;color:#b45309" onclick="openIncidentModal('${esc(i.id)}')">⚠ 上报设备异常</button>`:'';
-  document.getElementById('detail-datasheet').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${dsLink}${incBtn}</div>`;
+  document.getElementById('detail-datasheet').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${dsLink}${qrBtn}${incBtn}</div>`;
 
   // Rental form
   const canRent=canBookItem(i);
@@ -2316,6 +2411,202 @@ async function handleUpdateIncident(){
     closeResolveIncidentModal();
     await loadDispatch();
   }catch(e){enableBtn(btn);toast(e.message,'error')}
+}
+// ── Lab Announcements, Audit Logs, Visual Analytics & QR Asset Sticker ───
+let allAnnouncements=[],allAuditLogs=[],currentQrContext=null;
+const ANN_LVL_LABEL={info:'通知',warning:'提醒',urgent:'安全告警'};
+const AUDIT_ACT_LABEL={
+  login_success:'登录成功',login_failed:'登录失败告警',user_register:'新用户注册',password_change:'改密并吊销旧令牌',
+  item_create:'新增器材',item_update:'更新器材',item_delete:'删除器材',
+  rental_approve:'审批通过',rental_reject:'审批拒绝',rental_pickup:'确认领取',rental_return:'确认归还',
+  user_role_change:'变更用户权限',user_status_change:'启停用户账号',
+  incident_report:'上报设备异常',incident_update:'处置异常工单',
+  announcement_create:'发布实验室公告',announcement_delete:'删除实验室公告'
+};
+const AUDIT_LVL_CLS={security:'pill-red',warn:'pill-amber',info:'pill-blue'};
+const AUDIT_LVL_LABEL={security:'安全告警',warn:'敏感操作',info:'常规操作'};
+
+async function loadAnnouncements(){
+  if(!gt())return;
+  try{
+    allAnnouncements=await api('GET','/announcements');
+    renderAnnouncements();
+  }catch(_){}
+}
+function renderAnnouncements(){
+  const dash=document.getElementById('dashboard-announcements');
+  const isAdmin=currentUser&&['admin','superadmin'].includes(currentUser.role);
+  if(dash){
+    if(!allAnnouncements.length){
+      dash.classList.add('hidden');dash.innerHTML='';
+    }else{
+      dash.classList.remove('hidden');
+      dash.innerHTML=allAnnouncements.slice(0,2).map(a=>`<div class="announce-card lvl-${esc(a.level)}">
+        <div>
+          <div class="announce-title"><span class="pill-mini ${a.level==='urgent'?'pill-red':a.level==='warning'?'pill-amber':'pill-blue'}">${esc(ANN_LVL_LABEL[a.level]||'公告')}</span>${esc(a.title)}</div>
+          <div class="announce-body">${esc(a.content)}</div>
+        </div>
+        ${isAdmin?`<button class="btn btn-outline btn-sm" style="font-size:11.5px;padding:3px 9px;flex-shrink:0" onclick="switchPage('admin');setTimeout(()=>switchAdminTab('announcements',document.querySelectorAll('.tab-btn')[6]),50)">管理公告</button>`:''}
+      </div>`).join('');
+    }
+  }
+  const adm=document.getElementById('admin-announcements-list');
+  if(adm){
+    if(!allAnnouncements.length){
+      adm.innerHTML='<div style="padding:18px 0;text-align:center;color:#64748b">暂无已发布公告，在上方填写内容即可实时推送至全体师生仪表板</div>';
+    }else{
+      adm.innerHTML=allAnnouncements.map(a=>`<div class="event-row" style="align-items:flex-start;margin-bottom:8px">
+        <div>
+          <div style="font-weight:600;color:#0f172a;margin-bottom:2px"><span class="pill-mini ${a.level==='urgent'?'pill-red':a.level==='warning'?'pill-amber':'pill-blue'}" style="margin-right:6px">${esc(ANN_LVL_LABEL[a.level]||a.level)}</span>${esc(a.title)}</div>
+          <div style="font-size:12.5px;color:#475569;line-height:1.5">${esc(a.content)}</div>
+          <div style="font-size:11.5px;color:#94a3b8;margin-top:4px">发布人：${esc(a.authorName)} · 北京时间：${esc(a.createdAt?new Date(a.createdAt).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,16):'')}</div>
+        </div>
+        <button class="btn btn-danger btn-sm" style="flex-shrink:0" onclick="deleteAnnouncement('${esc(a.id)}')">删除</button>
+      </div>`).join('');
+    }
+  }
+}
+async function handleCreateAnnouncement(){
+  const btn=document.getElementById('ann-submit-btn');
+  const title=document.getElementById('ann-title').value.trim(),content=document.getElementById('ann-content').value.trim(),level=document.getElementById('ann-level').value;
+  if(!title||!content){toast('请填写公告标题和内容','error');return}
+  if(!disableBtn(btn,'发布中...'))return;
+  try{
+    await api('POST','/announcements',{title,content,level,pinned:true});
+    document.getElementById('ann-title').value='';document.getElementById('ann-content').value='';
+    toast('公告已发布并同步到首页');
+    await loadAnnouncements();
+  }catch(e){toast(e.message,'error')}finally{enableBtn(btn)}
+}
+async function deleteAnnouncement(id){
+  if(!confirm('确定删除此实验室公告？'))return;
+  try{await api('DELETE','/announcements/'+encodeURIComponent(id));toast('公告已删除');await loadAnnouncements()}catch(e){toast(e.message,'error')}
+}
+
+async function loadAuditLogs(){
+  const tbody=document.getElementById('audit-logs-table');
+  if(!tbody||!gt())return;
+  const level=(document.getElementById('audit-level-filter')||{}).value||'';
+  const q=(document.getElementById('audit-search')||{}).value||'';
+  try{
+    const qs=new URLSearchParams({limit:'100',...(level?{level}:{}),...(q?{q}:{})}).toString();
+    allAuditLogs=await api('GET','/audit-logs?'+qs);
+    if(!allAuditLogs.length){
+      tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px">暂无匹配的审计日志</td></tr>';return;
+    }
+    const rm={superadmin:'超管',admin:'管理员',user:'学生',anonymous:'访客'};
+    tbody.innerHTML=allAuditLogs.map(l=>{
+      const t=l.createdAt?new Date(l.createdAt).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,19):'';
+      const rowCls=l.level==='security'?'audit-row-security':l.level==='warn'?'audit-row-warn':'';
+      return `<tr class="${rowCls}">
+        <td style="font-size:12px;white-space:nowrap;color:#475569">${esc(t)}</td>
+        <td><span class="pill-mini ${AUDIT_LVL_CLS[l.level]||'pill-blue'}">${esc(AUDIT_LVL_LABEL[l.level]||l.level)}</span></td>
+        <td style="font-size:12.5px"><strong>${esc(l.actorName)}</strong> <span style="color:#64748b">(${esc(rm[l.actorRole]||l.actorRole)})</span></td>
+        <td style="font-size:12.5px;font-weight:600;color:#1e293b">${esc(AUDIT_ACT_LABEL[l.action]||l.action)}</td>
+        <td style="font-size:12.5px">${esc(l.target||'-')}</td>
+        <td style="font-size:12.5px;color:#475569">${esc(l.detail||'-')}</td>
+      </tr>`;
+    }).join('');
+  }catch(e){tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;color:#dc2626;padding:18px">${esc(e.message)}</td></tr>`}
+}
+function exportAuditLogs(){
+  let csv='\uFEFF北京时间,级别,操作人,角色,动作,目标对象,详细记录\n';
+  for(const l of allAuditLogs){
+    const t=l.createdAt?new Date(l.createdAt).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,19):'';
+    csv+=[t,AUDIT_LVL_LABEL[l.level]||l.level,l.actorName,l.actorRole,AUDIT_ACT_LABEL[l.action]||l.action,l.target,l.detail].map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')+'\n';
+  }
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='安全与操作审计日志.csv';a.click();URL.revokeObjectURL(url);
+}
+
+async function loadAnalyticsCockpit(){
+  const host=document.getElementById('analytics-cockpit');
+  if(!host||!gt())return;
+  try{
+    const d=await api('GET','/analytics/overview');
+    const maxDay=Math.max(1,...d.dailyTrend.map(x=>x.total));
+    const bars=d.dailyTrend.map((pt,idx)=>{
+      const x=26+idx*54;
+      const hTotal=Math.round((pt.total/maxDay)*112);
+      const hSlot=Math.round((pt.timeslot/maxDay)*112);
+      const hDaily=Math.max(0,hTotal-hSlot);
+      return `<g>
+        <rect x="${x}" y="${132-hTotal}" width="26" height="${hSlot}" rx="4" fill="#6366f1"/>
+        <rect x="${x}" y="${132-hDaily}" width="26" height="${hDaily}" rx="4" fill="#10b981"/>
+        <text x="${x+13}" y="${126-hTotal}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e293b">${pt.total}</text>
+        <text x="${x+13}" y="148" text-anchor="middle" font-size="10.5" fill="#64748b">${esc(pt.label)}</text>
+      </g>`;
+    }).join('');
+    const catHtml=d.categoryStats.map(c=>{
+      const cls=c.category==='电机电池'?'cat-battery':c.category==='固定设备'?'cat-fixed':'';
+      return `<div class="util-row">
+        <div class="util-head"><span><strong>${esc(c.category)}</strong>（${c.itemCount} 种 · 余 ${c.availableStock}/${c.totalStock}）${c.openIncidents?'<span class="pill-mini pill-red" style="margin-left:6px">'+c.openIncidents+' 异常</span>':''}</span><strong>在用率 ${c.utilizationPct}%</strong></div>
+        <div class="util-bar"><div class="util-fill ${cls}" style="width:${Math.max(4,c.utilizationPct)}%"></div></div>
+      </div>`;
+    }).join('');
+    const topHtml=d.topItems.length?d.topItems.map((it,idx)=>`<div class="top-item-row">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="rank-dot">${idx+1}</span><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.itemName)}</strong><span style="color:#64748b;font-size:11.5px">${esc(it.itemCode)}</span></div>
+      <span class="pill-mini pill-blue">${it.count} 次</span>
+    </div>`).join(''):'<div style="color:#64748b;font-size:13px;padding:12px 0">暂无借用排行数据</div>';
+    const inc=d.incidentStats,sec=d.securityStats;
+    const typeRows=[['hardware','硬件故障'],['missing_part','配件缺失'],['consumable','耗材不足'],['calibration','需校准'],['other','其他']].map(([k,lbl])=>`<span class="pill-mini pill-gray">${lbl} ${inc.byType[k]||0}</span>`).join(' ');
+    host.innerHTML=`
+      <div class="chart-card">
+        <div class="chart-title">近 7 日借用与预约趋势（北京时间）</div>
+        <div class="chart-sub">靛蓝=固定设备时段预约 · 绿色=便携器材按天借用</div>
+        <svg viewBox="0 0 410 158" width="100%" style="display:block"><line x1="16" y1="132" x2="396" y2="132" stroke="#cbd5e1" stroke-width="1"/>${bars}</svg>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">三大分类库存利用率与健康度</div>
+        <div class="chart-sub">实时统计在借占比与活跃故障告警，辅助器材采购决策</div>
+        ${catHtml}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">热门器材借用 TOP 5 排行榜</div>
+        <div class="chart-sub">高频核心实验器材统计</div>
+        ${topHtml}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">设备异常闭环与安全审计态势</div>
+        <div class="chart-sub">对标调度平台运维与网络安全监测指标</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px"><div style="font-size:20px;font-weight:800;color:#166534">${inc.resolutionRate}%</div><div style="font-size:11.5px;color:#15803d">故障闭环率（${inc.resolved}/${inc.total}）</div></div>
+          <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px"><div style="font-size:20px;font-weight:800;color:#991b1b">${sec.securityAlerts}</div><div style="font-size:11.5px;color:#b91c1c">安全审计告警（${sec.failedLogins} 次失败登录）</div></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${typeRows}</div>
+      </div>
+    `;
+  }catch(_){}
+}
+
+function openQrModal(itemId){
+  const item=allItems.find(x=>x.id===itemId);if(!item)return;
+  const deepUrl=location.origin+'/?item='+encodeURIComponent(item.id);
+  const svg=window.RentalQR?window.RentalQR.renderQrSvg(deepUrl,188):'';
+  currentQrContext={item,deepUrl,svg};
+  const safeTip=item.requireApproval?'⚠ 高危/贵重设备 · 需管理员审批':'✓ 扫码可查余量、预约时段与一键报修';
+  document.getElementById('qr-sticker-host').innerHTML=`<div class="qr-sticker">
+    <div class="qr-sticker-head"><h4>${esc(item.name)}</h4><p>实验室资产编码：${esc(item.code)} · ${esc(item.category)}</p></div>
+    <div class="qr-sticker-body">
+      <div class="qr-box">${svg}</div>
+      <div class="qr-meta">
+        <div><strong>借用方式：</strong>${isFixedEquipment(item)?'固定设备 · 同日分时段预约':'便携器材 · 最长 '+item.maxRentalDays+' 天'}</div>
+        <div><strong>限租规则：</strong>单人限租 ${item.maxRentalQty||5} 件 · 总库存 ${item.totalStock}</div>
+        <div style="color:${item.requireApproval?'#b45309':'#059669'};font-weight:600;margin-top:3px">${safeTip}</div>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('qr-label-modal').classList.remove('hidden');
+}
+function closeQrModal(){document.getElementById('qr-label-modal').classList.add('hidden')}
+async function copyQrDeepLink(){
+  if(!currentQrContext)return;
+  try{await navigator.clipboard.writeText(currentQrContext.deepUrl);toast('设备扫码直达链接已复制')}catch(_){toast(currentQrContext.deepUrl)}
+}
+function downloadQrSvg(){
+  if(!currentQrContext||!currentQrContext.svg)return;
+  const blob=new Blob([currentQrContext.svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=(currentQrContext.item.code||'item')+'_二维码门牌.svg';a.click();URL.revokeObjectURL(url);
 }
 init();
 </script>
