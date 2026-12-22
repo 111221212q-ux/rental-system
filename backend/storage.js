@@ -100,10 +100,175 @@ CREATE TABLE IF NOT EXISTS audit_logs (
  updatedAt TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS audit_logs_created ON audit_logs(createdAt);
+CREATE TABLE IF NOT EXISTS learning_resources (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 200),
+ type TEXT NOT NULL CHECK(type IN ('bilibili','webpage','pdf','image','sample','manual','guide')),
+ url TEXT NOT NULL DEFAULT '',
+ summary TEXT NOT NULL DEFAULT '',
+ purpose TEXT NOT NULL DEFAULT '',
+ suggestedSegment TEXT NOT NULL DEFAULT '',
+ manufacturer TEXT NOT NULL DEFAULT '',
+ model TEXT NOT NULL DEFAULT '',
+ versionDate TEXT NOT NULL DEFAULT '',
+ source TEXT NOT NULL DEFAULT '',
+ scope TEXT NOT NULL DEFAULT 'public' CHECK(scope IN ('public','course','session')),
+ scopeValue TEXT NOT NULL DEFAULT '',
+ applicableRange TEXT NOT NULL DEFAULT '',
+ tagsJson TEXT NOT NULL DEFAULT '[]',
+ linkedItemIdsJson TEXT NOT NULL DEFAULT '[]',
+ linkedTemplateIdsJson TEXT NOT NULL DEFAULT '[]',
+ brokenCount INTEGER NOT NULL DEFAULT 0,
+ status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','archived')),
+ authorId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS learning_resources_status_type ON learning_resources(status,type);
+CREATE TABLE IF NOT EXISTS experiment_templates (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 200),
+ course TEXT NOT NULL DEFAULT '',
+ audience TEXT NOT NULL DEFAULT '',
+ durationMinutes INTEGER NOT NULL DEFAULT 90,
+ status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','archived')),
+ version INTEGER NOT NULL DEFAULT 1,
+ prepNotes TEXT NOT NULL DEFAULT '',
+ completionCriteria TEXT NOT NULL DEFAULT '',
+ checklistJson TEXT NOT NULL DEFAULT '[]',
+ stepsJson TEXT NOT NULL DEFAULT '[]',
+ authorId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ authorName TEXT NOT NULL DEFAULT '指导教师',
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS training_sessions (
+ id TEXT PRIMARY KEY,
+ templateId TEXT REFERENCES experiment_templates(id) ON DELETE SET NULL,
+ templateVersion INTEGER NOT NULL DEFAULT 1,
+ templateSnapshotJson TEXT NOT NULL DEFAULT '{}',
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 200),
+ course TEXT NOT NULL DEFAULT '',
+ className TEXT NOT NULL DEFAULT '',
+ sessionTime TEXT NOT NULL DEFAULT '',
+ labRoom TEXT NOT NULL DEFAULT '15-234',
+ instructorId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ instructorName TEXT NOT NULL DEFAULT '',
+ taIdsJson TEXT NOT NULL DEFAULT '[]',
+ groupsJson TEXT NOT NULL DEFAULT '[]',
+ joinCode TEXT NOT NULL UNIQUE,
+ status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('upcoming','active','ended')),
+ requiresSubmission INTEGER NOT NULL DEFAULT 1,
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS session_enrollments (
+ id TEXT PRIMARY KEY,
+ sessionId TEXT NOT NULL REFERENCES training_sessions(id) ON DELETE CASCADE,
+ userId TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ groupName TEXT NOT NULL DEFAULT '',
+ tableNo TEXT NOT NULL DEFAULT '',
+ completedStepIdsJson TEXT NOT NULL DEFAULT '[]',
+ currentStepId TEXT NOT NULL DEFAULT '',
+ submissionText TEXT NOT NULL DEFAULT '',
+ submissionStatus TEXT NOT NULL DEFAULT 'none' CHECK(submissionStatus IN ('none','submitted','needs_revision','confirmed')),
+ submissionFeedback TEXT NOT NULL DEFAULT '',
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL,
+ UNIQUE(sessionId, userId)
+);
+CREATE INDEX IF NOT EXISTS session_enrollments_user ON session_enrollments(userId,sessionId);
+CREATE TABLE IF NOT EXISTS help_requests (
+ id TEXT PRIMARY KEY,
+ sessionId TEXT NOT NULL REFERENCES training_sessions(id) ON DELETE CASCADE,
+ templateId TEXT NOT NULL DEFAULT '',
+ stepId TEXT NOT NULL DEFAULT '',
+ stepTitle TEXT NOT NULL DEFAULT '',
+ groupName TEXT NOT NULL DEFAULT '',
+ tableNo TEXT NOT NULL DEFAULT '',
+ requesterId TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ requesterName TEXT NOT NULL DEFAULT '',
+ category TEXT NOT NULL DEFAULT 'other' CHECK(category IN ('wiring','software','equipment','measurement','material','other')),
+ description TEXT NOT NULL DEFAULT '',
+ imageUrl TEXT NOT NULL DEFAULT '',
+ deviceCode TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','claimed','answered','resolved')),
+ handlerId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ handlerName TEXT NOT NULL DEFAULT '',
+ repliesJson TEXT NOT NULL DEFAULT '[]',
+ incidentId TEXT REFERENCES incidents(id) ON DELETE SET NULL,
+ clientRequestKey TEXT NOT NULL DEFAULT '',
+ firstRequestedAt TEXT NOT NULL,
+ resolvedAt TEXT,
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS help_requests_session_status ON help_requests(sessionId,status,createdAt);
+CREATE TABLE IF NOT EXISTS session_notices (
+ id TEXT PRIMARY KEY,
+ sessionId TEXT NOT NULL REFERENCES training_sessions(id) ON DELETE CASCADE,
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 200),
+ content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 1000),
+ stepId TEXT NOT NULL DEFAULT '',
+ resourceId TEXT NOT NULL DEFAULT '',
+ authorId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ authorName TEXT NOT NULL DEFAULT '',
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS faq_cards (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 200),
+ symptom TEXT NOT NULL DEFAULT '',
+ conditionText TEXT NOT NULL DEFAULT '',
+ solution TEXT NOT NULL DEFAULT '',
+ verification TEXT NOT NULL DEFAULT '',
+ templateId TEXT NOT NULL DEFAULT '',
+ stepId TEXT NOT NULL DEFAULT '',
+ itemId TEXT NOT NULL DEFAULT '',
+ itemModel TEXT NOT NULL DEFAULT '',
+ sourceHelpId TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published','archived')),
+ authorId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ authorName TEXT NOT NULL DEFAULT '',
+ publishedBy TEXT NOT NULL DEFAULT '',
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS faq_cards_status_target ON faq_cards(status,templateId,itemId);
+CREATE TABLE IF NOT EXISTS resource_feedback (
+ id TEXT PRIMARY KEY,
+ resourceId TEXT NOT NULL REFERENCES learning_resources(id) ON DELETE CASCADE,
+ reporterId TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ reporterName TEXT NOT NULL DEFAULT '',
+ issueType TEXT NOT NULL DEFAULT 'broken_link' CHECK(issueType IN ('broken_link','model_mismatch','outdated','other')),
+ description TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','resolved')),
+ resolutionNotes TEXT NOT NULL DEFAULT '',
+ handlerId TEXT REFERENCES users(id) ON DELETE SET NULL,
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS experiment_rental_links (
+ id TEXT PRIMARY KEY,
+ rentalId TEXT NOT NULL REFERENCES rentals(id) ON DELETE CASCADE,
+ templateId TEXT NOT NULL DEFAULT '',
+ sessionId TEXT NOT NULL DEFAULT '',
+ groupName TEXT NOT NULL DEFAULT '',
+ checklistItemId TEXT NOT NULL DEFAULT '',
+ itemId TEXT NOT NULL DEFAULT '',
+ createdAt TEXT NOT NULL,
+ updatedAt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS exp_rental_links_lookup ON experiment_rental_links(templateId,sessionId,rentalId);
 `;
 
-const booleans = new Set(['active','firstRental','emailVerified','isTest','requireApproval','isPinned','pinned']);
-const tables = new Set(['users','items','rentals','comments','verification_codes','incidents','announcements','audit_logs']);
+const booleans = new Set(['active','firstRental','emailVerified','isTest','requireApproval','isPinned','pinned','requiresSubmission']);
+const tables = new Set([
+  'users','items','rentals','comments','verification_codes','incidents','announcements','audit_logs',
+  'learning_resources','experiment_templates','training_sessions','session_enrollments',
+  'help_requests','session_notices','faq_cards','resource_feedback','experiment_rental_links'
+]);
 const normalize = row => row && Object.fromEntries(Object.entries(row).map(([k,v]) => [k, booleans.has(k) ? !!v : v]));
 
 class Store {

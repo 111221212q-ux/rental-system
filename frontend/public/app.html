@@ -373,6 +373,17 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
       <button class="nav-link" data-page="my-rentals" onclick="switchPage('my-rentals')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>我的租借
       </button>
+      <div class="nav-section-title">实验教学</div>
+      <button class="nav-link" data-page="teaching-experiments" onclick="switchPage('teaching-experiments')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>找实验
+      </button>
+      <button class="nav-link" data-page="teaching-manuals" onclick="switchPage('teaching-manuals')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>学用器材
+      </button>
+      <button class="nav-link" data-page="teaching-my" onclick="switchPage('teaching-my')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v7l4 9a1 1 0 0 1-.9 1.5H5.9A1 1 0 0 1 5 19l4-9V3z"/></svg>我的实训 <span class="badge badge-pending hidden" id="teaching-my-nav-badge" style="margin-left:auto;font-size:11px">0</span>
+      </button>
+      <div class="nav-section-title">账户与支持</div>
       <button class="nav-link" data-page="profile" onclick="switchPage('profile')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人设置
       </button>
@@ -424,6 +435,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
           <div class="stat-card purple" style="cursor:pointer" onclick="switchPage('my-rentals')"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-my-active">-</div><div class="stat-label">我的租借中</div></div></div>
           <div class="stat-card orange" style="cursor:pointer" onclick="switchPage('dispatch')"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="stat-content"><div class="stat-num" id="stat-my-pending">-</div><div class="stat-label">待审核 / <span id="stat-open-incidents-inline">0</span> 异常</div></div></div>
         </div>
+        <div id="dash-teaching-strip"></div>
         <div class="dash-split">
           <div class="card">
             <div class="card-header">
@@ -453,15 +465,21 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
       <div id="page-dispatch" class="page hidden">
         <div class="dispatch-hero">
           <div>
-            <h2>实验室设备调度与异常处置中心</h2>
-            <p>对标统一任务调度平台：一屏掌控全室固定设备当日排期、实时在用状态与故障工单闭环</p>
+            <h2>实验室设备调度与实训助教中心</h2>
+            <p>对标统一任务调度平台：一屏掌控全室固定设备排期、故障工单闭环与「本场实训」助教求助队列</p>
           </div>
           <div class="dispatch-controls">
             <input type="date" id="dispatch-date" onchange="loadDispatch()">
             <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)" onclick="loadDispatch()">刷新态势</button>
             <button class="btn btn-primary btn-sm" style="background:#f59e0b;border:none;color:#0f172a;font-weight:700" onclick="openIncidentModal()">+ 上报设备异常</button>
+            <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)" onclick="TeachingUI.openHelpGuide('incident')">❓ 报修帮助</button>
           </div>
         </div>
+        <div class="filter-pills" style="margin-bottom:14px">
+          <button class="filter-pill active" id="disp-tab-ops" onclick="TeachingUI.switchDispatchTab('ops')">📡 设备排期与报修工单</button>
+          <button class="filter-pill" id="disp-tab-training" onclick="TeachingUI.switchDispatchTab('training')">🎓 本场实训（助教台）</button>
+        </div>
+        <div id="dispatch-ops-panel">
         <div class="stats-grid">
           <div class="stat-card blue"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg></div><div class="stat-content"><div class="stat-num" id="disp-today-slots">-</div><div class="stat-label">当日排期任务</div></div></div>
           <div class="stat-card green"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="stat-content"><div class="stat-num" id="disp-active-rentals">-</div><div class="stat-label">全室在借 / 运行中</div></div></div>
@@ -492,6 +510,60 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
           <div class="card-header"><div><div class="card-title">实时任务状态追踪流</div><div class="card-desc">最新 10 条借用、时段预约与归还状态变更记录</div></div></div>
           <div id="dispatch-events-list" class="event-list"></div>
         </div>
+        </div>
+        <div id="dispatch-training-panel" class="hidden"></div>
+      </div>
+
+      <!-- Teaching: Find Experiments -->
+      <div id="page-teaching-experiments" class="page hidden">
+        <div id="exp-list-view">
+          <div class="page-header">
+            <h2>找实验 · 实训项目与步骤教程</h2>
+            <button class="btn btn-outline btn-sm" onclick="TeachingUI.openHelpGuide('booking')">❓ 借用与预约帮助</button>
+          </div>
+          <div class="toolbar">
+            <input class="input" id="exp-search" placeholder="按实验名、设备型号、资料标题或问题关键词搜索..." oninput="TeachingUI.loadExperimentsPage()">
+            <select class="input" id="exp-course-filter" onchange="TeachingUI.loadExperimentsPage()"><option value="">全部课程</option></select>
+          </div>
+          <div class="items-grid" id="exp-templates-grid"></div>
+        </div>
+        <div id="exp-detail-view" class="hidden"></div>
+      </div>
+
+      <!-- Teaching: Learn Equipment Manuals -->
+      <div id="page-teaching-manuals" class="page hidden">
+        <div class="page-header">
+          <h2>学用器材 · 产品手册与教程库</h2>
+          <button class="btn btn-outline btn-sm" onclick="switchPage('items')">查看在库器材目录 →</button>
+        </div>
+        <div class="toolbar">
+          <input class="input" id="manual-search" placeholder="搜索设备型号、厂家、资料标题或常见问题（如 MSPM0、灰度、示波器、拓竹A1）..." oninput="TeachingUI.loadManualsPage()">
+          <select class="input" id="manual-type-filter" onchange="TeachingUI.loadManualsPage()">
+            <option value="">全部资料类型</option>
+            <option value="manual">产品手册</option>
+            <option value="bilibili">B站视频教程</option>
+            <option value="guide">快速入门/实验室要求</option>
+            <option value="sample">示例工程/源码</option>
+            <option value="webpage">厂家网页</option>
+            <option value="pdf">PDF文档</option>
+          </select>
+        </div>
+        <div id="manuals-list"></div>
+      </div>
+
+      <!-- Teaching: My Training -->
+      <div id="page-teaching-my" class="page hidden">
+        <div id="my-training-list-view">
+          <div class="page-header">
+            <h2>我的实训 · 场次与小组工作台</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input class="input" id="quick-join-code" placeholder="输入场次加入码..." style="width:170px;padding:6px 10px;font-size:13px">
+              <button class="btn btn-primary btn-sm" onclick="TeachingUI.openJoinModal('',document.getElementById('quick-join-code').value.trim())">加入场次</button>
+            </div>
+          </div>
+          <div id="my-sessions-grid"></div>
+        </div>
+        <div id="my-training-workspace-view" class="hidden"></div>
       </div>
 
       <!-- Items -->
@@ -510,7 +582,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
 
       <!-- My Rentals -->
       <div id="page-my-rentals" class="page hidden">
-        <div class="page-header"><h2>我的租借</h2></div>
+        <div class="page-header"><h2>我的租借</h2><button class="btn btn-outline btn-sm" onclick="TeachingUI.openHelpGuide('my-rentals')">❓ 操作帮助</button></div>
         <div class="my-summary-strip" id="my-rentals-summary">
           <div class="my-sum-card"><div class="my-sum-num" id="my-sum-total">0</div><div class="my-sum-label">累计申请记录</div></div>
           <div class="my-sum-card"><div class="my-sum-num" style="color:#059669" id="my-sum-active">0</div><div class="my-sum-label">当前租借 / 使用中</div></div>
@@ -577,6 +649,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
           <button class="tab-btn" onclick="switchAdminTab('users',this)">用户管理</button>
           <button class="tab-btn" onclick="switchAdminTab('stats',this)">可视化统计</button>
           <button class="tab-btn" onclick="switchAdminTab('announcements',this)">实验室公告</button>
+          <button class="tab-btn" onclick="switchAdminTab('teaching',this)">实验与资料管理</button>
           <button class="tab-btn" onclick="switchAdminTab('audit',this)">安全与操作审计</button>
         </div>
         <div id="admin-approvals" class="admin-tab">
@@ -598,7 +671,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
           </div>
         </div>
         <div id="admin-active" class="admin-tab hidden">
-          <div style="margin-bottom:8px"><input class="input" id="search-active" type="text" placeholder="搜索用户名或物品名..." oninput="renderAdminActive()" style="width:240px;padding:6px 10px;font-size:13px"></div>
+          <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><input class="input" id="search-active" type="text" placeholder="搜索用户名或物品名..." oninput="renderAdminActive()" style="width:240px;padding:6px 10px;font-size:13px"><button class="btn btn-outline btn-sm" onclick="TeachingUI.openHelpGuide('return')">❓ 归还与催还帮助</button></div>
           <div class="card" style="padding:0">
             <div class="table-wrap" style="border:none">
               <table><thead><tr><th>借用人</th><th>物品</th><th>数量</th><th>租期</th><th>操作</th></tr></thead><tbody id="active-table"></tbody></table>
@@ -686,6 +759,12 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
             <div id="admin-announcements-list" style="font-size:13px;color:var(--text-muted)">正在加载公告...</div>
           </div>
         </div>
+        <div id="admin-teaching" class="admin-tab hidden">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">实验模板、教学资料、实训场次与常见问题管理</div><div class="card-desc">维护一次资料全站同步生效；审核助教提交的常见问题草稿并处理外链失效反馈</div></div></div>
+            <div id="admin-teaching-body">正在加载实验教学管理...</div>
+          </div>
+        </div>
         <div id="admin-audit" class="admin-tab hidden">
           <div class="card">
             <div class="card-header">
@@ -730,9 +809,13 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
           </div>
         </div>
         <div class="card detail-section" id="detail-rental-card">
-          <div class="detail-section-title" id="detail-rental-title">申请租借</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <div class="detail-section-title" id="detail-rental-title" style="margin:0">申请租借</div>
+            <button class="btn btn-outline btn-sm" onclick="TeachingUI.openHelpGuide('booking')">❓ 预约帮助</button>
+          </div>
           <div id="detail-rental-form" class="booking-form"></div>
         </div>
+        <div id="detail-teaching-bundle"></div>
         <div class="detail-section">
           <div class="card">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
@@ -819,7 +902,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
 </div>
 
 <div id="rental-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeRentalModal()">
-  <div class="modal"><div class="modal-header"><h3>申请租借</h3><button class="modal-close" onclick="closeRentalModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="modal"><div class="modal-header"><h3>申请租借</h3><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn btn-outline btn-sm" style="font-size:12px;padding:3px 8px" onclick="TeachingUI.openHelpGuide('booking')">❓ 操作帮助</button><button class="modal-close" onclick="closeRentalModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></div>
     <div class="modal-body">
       <div id="rental-item-info" style="background:var(--bg-muted);border-radius:8px;padding:12px;margin-bottom:16px;font-size:14px"></div>
       <div id="rental-schedule-fields"></div>
@@ -842,7 +925,7 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
 
 <!-- Incident Report Modal -->
 <div id="incident-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeIncidentModal()">
-  <div class="modal"><div class="modal-header"><h3>上报设备异常 / 报修</h3><button class="modal-close" onclick="closeIncidentModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="modal"><div class="modal-header"><h3>上报设备异常 / 报修</h3><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn btn-outline btn-sm" style="font-size:12px;padding:3px 8px" onclick="TeachingUI.openHelpGuide('incident')">❓ 报修帮助</button><button class="modal-close" onclick="closeIncidentModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></div>
     <div class="modal-body">
       <div class="form-group"><label class="form-label" for="inc-item">故障设备 / 物品 *</label><select class="input" id="inc-item"></select></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -885,6 +968,159 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
         <button class="btn btn-primary btn-sm" onclick="downloadQrSvg()">下载二维码门牌 (SVG)</button>
         <button class="btn btn-outline btn-sm" onclick="window.print()">打印张贴</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Teaching Hub Modals -->
+<div id="join-session-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header"><h3>加入实训场次 · 确认小组与桌号</h3><button class="modal-close" onclick="document.getElementById('join-session-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="join-session-id">
+      <div class="form-group"><label class="form-label">场次加入码</label><input class="input" id="join-session-code" placeholder="输入教师分享的加入码"></div>
+      <div class="form-group"><label class="form-label">选择小组</label><select class="input" id="join-group-select"></select></div>
+      <div class="form-group"><label class="form-label">确认桌号 / 工位号</label><input class="input" id="join-table-input" placeholder="例如：15-234-01号桌"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('join-session-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleJoinSession()">确认加入实训</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="help-req-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><h3>✋ 举手向助教求助</h3><button class="modal-close" onclick="document.getElementById('help-req-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="help-req-session"><input type="hidden" id="help-req-step-id"><input type="hidden" id="help-req-step-title"><input type="hidden" id="help-req-key">
+      <div id="help-req-ctx" style="padding:8px 10px;border-radius:8px;background:#eef2ff;color:#312e81;font-size:13px;font-weight:600;margin-bottom:12px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group"><label class="form-label">问题类别 *</label><select class="input" id="help-req-cat"><option value="wiring">接线 / 引脚电平</option><option value="software">代码 / 串口 / 烧录</option><option value="equipment">设备故障 / 硬件异常</option><option value="measurement">波形 / 测量异常</option><option value="material">手册 / 资料疑问</option><option value="other">其他问题</option></select></div>
+        <div class="form-group"><label class="form-label">设备编号（手输可选）</label><input class="input" id="help-req-device" placeholder="如 OSC-001 / MOV-M0"></div>
+      </div>
+      <div class="form-group"><label class="form-label">问题现象描述 *</label><textarea class="input" id="help-req-desc" rows="3" maxlength="1000" placeholder="描述卡住的现象，例如：D5引脚读不到高电平、示波器无波形或设备报错..."></textarea></div>
+      <div class="form-group"><label class="form-label">补充现场照片（可选）</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp" class="input" onchange="TeachingUI.uploadTeachingPhoto(this,'help-req-image-url','help-req-photo-status')" style="font-size:12.5px">
+        <input type="hidden" id="help-req-image-url">
+        <div id="help-req-photo-status" style="font-size:12px;color:#64748b;margin-top:4px"></div>
+      </div>
+      <div id="help-req-error" class="booking-error" role="alert"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('help-req-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" id="help-req-submit-btn" onclick="TeachingUI.handleSubmitHelpRequest()">发送求助</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="ta-reply-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header"><h3>助教答复（支持单组或批量同类发送）</h3><button class="modal-close" onclick="document.getElementById('ta-reply-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="ta-reply-ids">
+      <div id="ta-reply-targets" style="padding:8px 10px;border-radius:8px;background:#eef2ff;color:#312e81;font-size:13px;font-weight:600;margin-bottom:12px"></div>
+      <div class="form-group"><label class="form-label">答复内容 *</label><textarea class="input" id="ta-reply-text" rows="3" maxlength="1500" placeholder="填写清晰排查步骤与解决方法..."></textarea></div>
+      <div class="form-group"><label class="form-label">引用教学资料（可选）</label><select class="input" id="ta-reply-resource"></select></div>
+      <div class="form-group"><label class="form-label">附带示意照片（可选）</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp" class="input" onchange="TeachingUI.uploadTeachingPhoto(this,'ta-reply-image-url','ta-reply-photo-status')" style="font-size:12.5px">
+        <input type="hidden" id="ta-reply-image-url">
+        <div id="ta-reply-photo-status" style="font-size:12px;color:#64748b;margin-top:4px"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('ta-reply-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleSubmitTaReply()">发送答复</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="session-notice-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><h3>📢 发布本场实训修正提醒</h3><button class="modal-close" onclick="document.getElementById('session-notice-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="sess-notice-sid">
+      <div class="form-group"><label class="form-label">提醒标题 *</label><input class="input" id="sess-notice-title" placeholder="例如：步骤2 12路灰度D5/D6引脚配置更正"></div>
+      <div class="form-group"><label class="form-label">指向具体实验步骤（可选）</label><select class="input" id="sess-notice-step"></select></div>
+      <div class="form-group"><label class="form-label">提醒内容 *</label><textarea class="input" id="sess-notice-content" rows="3" placeholder="说明参数更正或注意事项..."></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('session-notice-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleSubmitSessionNotice()">推送给全场小组</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="faq-draft-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3>💡 将有效答复沉淀为常见问题卡</h3><button class="modal-close" onclick="document.getElementById('faq-draft-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="faq-help-id"><input type="hidden" id="faq-template-id"><input type="hidden" id="faq-step-id">
+      <div style="display:grid;grid-template-columns:1fr 160px;gap:10px">
+        <div class="form-group"><label class="form-label">问题标题 *</label><input class="input" id="faq-title"></div>
+        <div class="form-group"><label class="form-label">适用设备型号</label><input class="input" id="faq-item-model" placeholder="如 MOV-GRAY12"></div>
+      </div>
+      <div class="form-group"><label class="form-label">现象描述 *</label><textarea class="input" id="faq-symptom" rows="2"></textarea></div>
+      <div class="form-group"><label class="form-label">适用条件</label><input class="input" id="faq-condition"></div>
+      <div class="form-group"><label class="form-label">解决办法 *</label><textarea class="input" id="faq-solution" rows="3"></textarea></div>
+      <div class="form-group"><label class="form-label">验证方法</label><input class="input" id="faq-verify"></div>
+      <label class="checkbox-group admin-only hidden" style="margin-bottom:10px"><input type="checkbox" id="faq-publish-now" checked> 教师直接发布（挂到对应步骤和器材页供下场查阅）</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('faq-draft-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleSubmitFaqDraft()">保存常见问题</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="res-feedback-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header"><h3 id="res-fb-title">资料异常反馈</h3><button class="modal-close" onclick="document.getElementById('res-feedback-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="res-fb-id">
+      <div class="form-group"><label class="form-label">问题类型</label><select class="input" id="res-fb-type"><option value="broken_link">外链打不开 / 404</option><option value="model_mismatch">手册与设备型号不匹配</option><option value="outdated">资料版本过期</option><option value="other">其他纠错</option></select></div>
+      <div class="form-group"><label class="form-label">具体说明 *</label><textarea class="input" id="res-fb-desc" rows="3" placeholder="说明打不开的链接或版本差异（反馈后仍可继续看步骤要点与求助）"></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('res-feedback-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleSubmitFeedback()">提交反馈</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="create-resource-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3>新增教学资料 / 产品手册</h3><button class="modal-close" onclick="document.getElementById('create-resource-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">资料标题 *</label><input class="input" id="new-res-title" placeholder="例如：泰克 TBS1052B-EDU 官方使用手册"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group"><label class="form-label">资料类型</label><select class="input" id="new-res-type"><option value="manual">产品手册</option><option value="bilibili">B站视频教程</option><option value="guide">快速入门/实验室要求</option><option value="sample">示例工程/源码</option><option value="webpage">厂家网页</option><option value="pdf">PDF文档</option></select></div>
+        <div class="form-group"><label class="form-label">可见范围</label><select class="input" id="new-res-scope"><option value="public">公开</option><option value="course">指定课程</option><option value="session">指定场次</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">资料链接（HTTP/HTTPS）</label><input class="input" id="new-res-url" placeholder="https://..."></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group"><label class="form-label">厂家</label><input class="input" id="new-res-manufacturer" placeholder="如 浙理MOV堡 / 泰克 / 拓竹"></div>
+        <div class="form-group"><label class="form-label">对应型号</label><input class="input" id="new-res-model" placeholder="如 TBS1052B-EDU / MSPM0G3507"></div>
+      </div>
+      <div class="form-group"><label class="form-label">B站建议观看片段 / 用途</label><input class="input" id="new-res-segment" placeholder="如：接线演示，建议看 02:10–04:30"></div>
+      <div class="form-group"><label class="form-label">关联在库器材</label><select class="input" id="new-res-item"></select></div>
+      <div class="form-group"><label class="form-label">简介说明</label><textarea class="input" id="new-res-summary" rows="2"></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('create-resource-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleCreateResource()">保存发布</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="create-template-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3>新建实验模板</h3><button class="modal-close" onclick="document.getElementById('create-template-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">实验名称 *</label><input class="input" id="new-tpl-title" placeholder="例如：MSPM0 智能小车循迹与示波器波形调试"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group"><label class="form-label">所属课程</label><input class="input" id="new-tpl-course"></div>
+        <div class="form-group"><label class="form-label">适用人群</label><input class="input" id="new-tpl-audience" value="电子/自动化/软工本科生"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group"><label class="form-label">预计用时（分钟）</label><input class="input" id="new-tpl-duration" type="number" value="90"></div>
+        <div class="form-group"><label class="form-label">初始状态</label><select class="input" id="new-tpl-status"><option value="published">直接发布</option><option value="draft">保存草稿</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">课前准备</label><textarea class="input" id="new-tpl-prep" rows="2"></textarea></div>
+      <div class="form-group"><label class="form-label">步骤 1 操作说明</label><textarea class="input" id="new-tpl-step1" rows="2"></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('create-template-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleCreateTemplate()">创建模板</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="create-session-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header"><h3>从已发布模板创建实训场次</h3><button class="modal-close" onclick="document.getElementById('create-session-modal').classList.add('hidden')">×</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="new-sess-tpl">
+      <div class="form-group"><label class="form-label">班级名称</label><input class="input" id="new-sess-class"></div>
+      <div class="form-group"><label class="form-label">上课时间</label><input class="input" id="new-sess-time"></div>
+      <div class="form-group"><label class="form-label">实验室</label><input class="input" id="new-sess-room"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-outline" onclick="document.getElementById('create-session-modal').classList.add('hidden')">取消</button><button class="btn btn-primary" onclick="TeachingUI.handleCreateSession()">生成场次与加入码</button></div>
     </div>
   </div>
 </div>
@@ -946,35 +1182,32 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
           • 勾选「记住我」可保持登录状态，关闭浏览器后不需重新登录<br>
           • 登录后在「个人设置」可修改资料和验证邮箱</div>
         </div>
-        <div style="margin-bottom:12px">
-          <div style="font-weight:600;color:var(--text);margin-bottom:4px">2. 浏览与租借物品</div>
-          <div>• 在「物品列表」浏览所有物品，可用搜索框和分类/状态筛选<br>
-          • 点击卡片任意位置查看详情（图片、描述、评论、数据手册）<br>
+        <div style="margin-bottom:12px" id="help-sec-booking">
+          <div style="font-weight:600;color:var(--text);margin-bottom:4px">2. 浏览、预约与实验清单借用</div>
+          <div>• 在「物品列表」或「找实验」的器材清单中，便携器材进入按天借用，固定设备进入同日分时预约<br>
+          • 扫码设备二维码进入详情页后可直接点击「看手册」「预约使用」「上报异常」<br>
           • 物品标注「需要管理员审核」的需管理员批准，否则自动通过<br>
-          • 点击「申请租借」填写租期、数量、用途，勾选赔偿条款后提交<br>
-          • 固定设备审核通过后，到预约开始时间自动使用，结束后自动完成，无需管理员开始或结束<br>
-          • 注意：租借天数不能超过物品的最长租期，数量不能超过限租数量</div>
+          • 固定设备审核通过后，到预约开始时间自动使用，结束后自动完成，无需管理员手工打卡<br>
+          • 注意：租借天数不能超过最长租期，数量不能超过限租数量</div>
         </div>
-        <div style="margin-bottom:12px">
-          <div style="font-weight:600;color:var(--text);margin-bottom:4px">3. 查看租借状态</div>
-          <div>• 在「我的租借」查看所有记录，状态包括：<br>
+        <div style="margin-bottom:12px" id="help-sec-myrentals">
+          <div style="font-weight:600;color:var(--text);margin-bottom:4px">3. 查看「我的租借」与实验订单同步</div>
+          <div>• 从实验页和「我的租借」查看同一订单状态完全一致，审批/取消/报修实时联动：<br>
           <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#fef3c7;color:#92400e">待审核</span> 等待管理员审批<br>
-          <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#dbeafe;color:#1e40af">已通过</span> 审批通过，按提示到线下领取<br>
+          <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#dbeafe;color:#1e40af">已通过</span> 审批通过，按提示到 15-234 线下领取<br>
           <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#dcfce8;color:#166534">租借中</span> 已领取，在租期内使用<br>
           <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#fef2f2;color:#991b1b">逾期</span> 超过归还日期，请尽快联系管理员<br>
-          <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#f3f4f6;color:#4b5563">已归还</span> 已归还物品<br>
-          <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#f3f4f6;color:#4b5563">已拒绝</span> 申请被驳回</div>
+          <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#f3f4f6;color:#4b5563">已归还</span> 已归还物品 · <span style="display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;background:#f3f4f6;color:#4b5563">已拒绝</span> 申请被驳回</div>
         </div>
-        <div style="margin-bottom:12px">
-          <div style="font-weight:600;color:var(--text);margin-bottom:4px">4. 仪表盘</div>
-          <div>• 首页显示可租物品、可用库存、我的租借中等统计数据<br>
-          • 逾期提醒栏显示所有已逾期的租借，严重逾期(>15天)深红色高亮<br>
-          • 点击「收起」可折叠提醒列表</div>
+        <div style="margin-bottom:12px" id="help-sec-return">
+          <div style="font-weight:600;color:var(--text);margin-bottom:4px">4. 器材归还与实训结课</div>
+          <div>• 便携器材用完后送回 15-234 柜台由管理员点击「确认归还」恢复库存；固定设备到点自动完成<br>
+          • 实训中遇到问题可在对应步骤点击「举手求助」，收到助教答复后请点击「已解决」或「仍需帮助」</div>
         </div>
-        <div style="margin-bottom:12px">
-          <div style="font-weight:600;color:var(--text);margin-bottom:4px">5. 评论与互动</div>
-          <div>• 在物品详情页下方可发表评论、查看他人评论<br>
-          • 管理员可置顶重要评论</div>
+        <div style="margin-bottom:12px" id="help-sec-incident">
+          <div style="font-weight:600;color:var(--text);margin-bottom:4px">5. 设备异常报修与资料纠错</div>
+          <div>• 发现设备故障、探头缺失或焊台耗材不足，可在器材详情页或「调度中心」点击「上报异常」<br>
+          • 实训求助中确认设备故障可由助教一键转为报修工单，原求助卡片实时显示维修进度</div>
         </div>
       </div>
       <div id="help-content-admin" class="hidden">
@@ -1069,9 +1302,10 @@ tr:hover td{background:linear-gradient(90deg,rgba(99,102,241,.03),transparent)}
 
 <script src="/qr-svg.js"></script>
 <script src="/rental-ui.js"></script>
+<script src="/teaching-ui.js"></script>
 <script>
 const API_URL = '/api';
-let currentUser = null, allItems = [], allRentals = [], myRentals = [], allUsers = [], rentalItemId = null, adminTab = 'approvals', adminContact = null;
+var currentUser = null, allItems = [], allRentals = [], myRentals = [], allUsers = [], rentalItemId = null, adminTab = 'approvals', adminContact = null;
 const TK = 'rental_token', UK = 'rental_user';
 function beijingDate(d=new Date()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}
 function isFixedEquipment(item){return item.category==='固定设备'}
@@ -1274,8 +1508,11 @@ async function enterMain(){
   updateDateTime();if(window._ct)_ct=null;_ct=setInterval(updateDateTime,10000);
   clearInterval(window._rentalRefreshTimer);window._rentalRefreshTimer=setInterval(refreshVisibleRentals,30000);
   await loadData();
-  const deepItem=new URLSearchParams(location.search).get('item');
-  if(deepItem&&allItems.some(i=>i.id===deepItem)){showDetailPage(deepItem)}else{switchPage('dashboard')}
+  const qp=new URLSearchParams(location.search);
+  const deepItem=qp.get('item'),deepJoin=qp.get('join');
+  if(deepItem&&allItems.some(i=>i.id===deepItem)){showDetailPage(deepItem)}
+  else if(deepJoin){switchPage('teaching-my');setTimeout(()=>TeachingUI.openJoinModal('',deepJoin),300)}
+  else{switchPage('dashboard')}
 }
 
 function updateDateTime(){
@@ -1294,7 +1531,7 @@ async function loadData(){
   }catch(e){}
 }
 
-const PT={dashboard:'仪表板',dispatch:'调度中心',items:'物品列表','my-rentals':'我的租借',profile:'个人设置',admin:'管理后台',detail:'物品详情'};
+const PT={dashboard:'仪表板',dispatch:'调度中心',items:'物品列表','my-rentals':'我的租借','teaching-experiments':'找实验','teaching-manuals':'学用器材','teaching-my':'我的实训',profile:'个人设置',admin:'管理后台',detail:'物品详情'};
 function switchPage(page){
   document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
   document.getElementById('page-'+page).classList.remove('hidden');
@@ -1320,7 +1557,7 @@ async function refreshVisibleRentals(){
   refreshVisibleRentals.busy=true;
   try{if(page==='dispatch')await loadDispatch();else await refreshRentalPage(page)}finally{refreshVisibleRentals.busy=false}
 }
-function renderPage(p){if(p==='dashboard')renderDashboard();else if(p==='dispatch')renderDispatch();else if(p==='items')renderItems();else if(p==='my-rentals')renderMyRentals();else if(p==='profile')renderProfile();else if(p==='admin')renderAdminApprovals();else if(p==='detail')renderDetail()}
+function renderPage(p){if(p==='dashboard')renderDashboard();else if(p==='dispatch')renderDispatch();else if(p==='items')renderItems();else if(p==='my-rentals')renderMyRentals();else if(p==='teaching-experiments')TeachingUI.loadExperimentsPage();else if(p==='teaching-manuals')TeachingUI.loadManualsPage();else if(p==='teaching-my')TeachingUI.loadMyTrainingPage();else if(p==='profile')renderProfile();else if(p==='admin')renderAdminApprovals();else if(p==='detail')renderDetail()}
 
 // Dashboard
 function toggleAlerts(){
@@ -1354,6 +1591,7 @@ function renderDashboard(){
   g.innerHTML=av.slice(0,6).map(i=>itemCard(i)).join('');
   loadDispatch(true);
   loadAnnouncements();
+  if(window.TeachingUI)TeachingUI.loadDashboardTeachingWidget();
 }
 
 // Items
@@ -1421,7 +1659,7 @@ function renderMyRentals(){
   t.innerHTML=rows.map(r=>{
     const isOverdue=r.bookingMode!=='timeslot'&&r.status==='active'&&new Date(r.endDate)<now;
     const status=isOverdue?'overdue':r.status;
-    return `<tr ${isOverdue?'style="background:#fef2f2"':''}>
+    return `<tr data-rental-id="${esc(r.id)}" ${isOverdue?'style="background:#fef2f2"':''}>
       <td><strong>${esc(r.itemName)}</strong></td><td>${r.quantity}</td>
       <td style="font-size:13px">${rentalMoment(r,'startDate')}</td><td style="font-size:13px">${rentalMoment(r,'endDate')}</td>
       <td><span class="badge badge-${status}">${r.bookingMode==='timeslot'?rentalStatusLabel(r):sm[status]||r.status}</span></td>
@@ -1444,6 +1682,7 @@ function switchAdminTab(tab,btn){
   else if(tab==='users')renderAdminUsers();
   else if(tab==='stats')renderAdminStats();
   else if(tab==='announcements')loadAnnouncements();
+  else if(tab==='teaching')TeachingUI.loadAdminTeachingTab();
   else if(tab==='audit')loadAuditLogs();
 }
 
@@ -1824,10 +2063,13 @@ function renderDetail(){
   document.getElementById('detail-desc').innerHTML=i.description?`<p>${esc(i.description)}</p>`:'<p style="color:var(--text-muted)">暂无描述</p>';
 
   // Datasheet + Incident report quick action
-  const dsLink=i.datasheetUrl&&/^https?:\/\//i.test(i.datasheetUrl)?`<a href="${escUrl(i.datasheetUrl)}" target="_blank" class="btn btn-outline btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>查看数据手册</a>`:'';
-  const qrBtn=`<button class="btn btn-outline btn-sm" style="border-color:#4f46e5;color:#4338ca" onclick="openQrModal('${esc(i.id)}')">⊞ 生成二维码门牌</button>`;
-  const incBtn=currentUser?`<button class="btn btn-outline btn-sm" style="border-color:#f59e0b;color:#b45309" onclick="openIncidentModal('${esc(i.id)}')">⚠ 上报设备异常</button>`:'';
-  document.getElementById('detail-datasheet').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${dsLink}${qrBtn}${incBtn}</div>`;
+  const dsLink=i.datasheetUrl&&/^https?:\/\//i.test(i.datasheetUrl)?`<a href="${escUrl(i.datasheetUrl)}" target="_blank" class="btn btn-outline btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>外链手册</a>`:'';
+  const manualJump=`<button class="btn btn-primary btn-sm" onclick="document.getElementById('detail-teaching-bundle')?.scrollIntoView({behavior:'smooth'})">📖 看手册</button>`;
+  const bookJump=`<button class="btn btn-outline btn-sm" style="border-color:#10b981;color:#047857" onclick="document.getElementById('detail-rental-card')?.scrollIntoView({behavior:'smooth'})">📅 ${isFixedEquipment(i)?'预约使用':'申请借用'}</button>`;
+  const qrBtn=`<button class="btn btn-outline btn-sm" style="border-color:#4f46e5;color:#4338ca" onclick="openQrModal('${esc(i.id)}')">⊞ 二维码门牌</button>`;
+  const incBtn=currentUser?`<button class="btn btn-outline btn-sm" style="border-color:#f59e0b;color:#b45309" onclick="openIncidentModal('${esc(i.id)}')">⚠ 上报异常</button>`:'';
+  document.getElementById('detail-datasheet').innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${manualJump}${bookJump}${incBtn}${qrBtn}${dsLink}</div>`;
+  if(window.TeachingUI)TeachingUI.loadItemTeachingBundle(i.id);
 
   // Rental form
   const canRent=canBookItem(i);
@@ -1936,8 +2178,12 @@ async function handleApplyRental(){
   if(!disableBtn(btn,'提交中...'))return;
   try{
     const item=allItems.find(i=>i.id===rentalItemId);if(!item)throw new Error('物品不存在，请刷新');
-    await api('POST','/rentals',rentalRequest('rental',item));
-    toast('申请已提交');closeRentalModal();myRentals=await api('GET','/rentals/my');allItems=await api('GET','/items');renderMyRentals();renderDashboard()
+    const payload=rentalRequest('rental',item);
+    const expCtx=window.TeachingUI?TeachingUI.consumeRentalContext():null;
+    if(expCtx)payload.experimentContext=expCtx;
+    await api('POST','/rentals',payload);
+    toast('申请已提交');closeRentalModal();myRentals=await api('GET','/rentals/my');allItems=await api('GET','/items');renderMyRentals();renderDashboard();
+    if(window.TeachingUI)await TeachingUI.onAfterRentalSubmitted();
   }catch(e){await showRentalSubmissionError('rental',allItems.find(i=>i.id===rentalItemId),e);enableBtn(btn);toast(e.message,'error')}
 }
 	async function changeUserRole(id,role){

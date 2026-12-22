@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const { Store } = require('./storage');
 const { createImageUpload, imageDirectory, localImageName, requireImage } = require('./images');
 const { categories, isEquipment, openStatuses, slotEnd, slotFields, openReservations, equipmentCapacity, ensureCapacity, advanceReservations } = require('./scheduling');
+const { registerTeachingRoutes } = require('./teaching');
 const defaultEmailService = require('./services/sms');
 
 const dayMs = 86400000;
@@ -323,6 +324,17 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
         if (store.all('rentals').some(r => r.userId === req.user.id && r.itemId === item.id && ['pending','approved'].includes(r.status) && Date.now() - Date.parse(r.createdAt) < 30000)) fail(400, '请勿重复提交申请');
       }
       const row = store.insert('rentals', { userId: req.user.id, itemId: item.id, itemCode: item.code, itemName: item.name, quantity, ...schedule, reason, status: item.requireApproval ? 'pending' : 'approved' });
+      const exp = req.body.experimentContext;
+      if (exp && typeof exp === 'object' && (exp.templateId || exp.sessionId)) {
+        store.insert('experiment_rental_links', {
+          rentalId: row.id,
+          templateId: text(exp.templateId, '实验模板ID', 100),
+          sessionId: text(exp.sessionId, '实训场次ID', 100),
+          groupName: text(exp.groupName, '小组名称', 60),
+          checklistItemId: text(exp.checklistItemId, '清单项ID', 60),
+          itemId: item.id
+        });
+      }
       if (row.bookingMode === 'timeslot' && row.status === 'approved') advanceReservations(store, clock());
       return store.get('rentals', row.id);
     }); res.status(201).json({ message: '申请已提交，请等待管理员确认', rental: rentalDTO(rental) });
@@ -668,6 +680,8 @@ function createApp({ store, jwtSecret = process.env.JWT_SECRET, emailService = d
       }
     });
   });
+  app.post('/api/teaching/upload-image', auth, createImageUpload(store));
+  registerTeachingRoutes(app, { store, auth, admin, fail, text, find, recordAudit, expireRentals, clock, rentalDTO, incidentDTO });
   app.get('/api/sms/status', auth, admin, (_, res) => res.json({ configured: emailService.isConfigured() }));
   app.post('/api/sms/test', auth, admin, async (req, res) => {
     if (!emailService.isConfigured()) fail(400, '邮件服务未配置');

@@ -143,3 +143,24 @@ body.care-mode .stat-label{font-size:16px!important;font-weight:600}
 .qr-box{display:inline-flex;padding:8px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px}
 .qr-meta{font-size:12.5px;color:#334155;line-height:1.65;text-align:left;background:#f8fafc;border-radius:8px;padding:10px 12px;border:1px solid #e2e8f0}
 @media(max-width:900px){.analytics-grid{grid-template-columns:1fr}.my-summary-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Teaching Hub (实验教学区) + Mobile + Care Mode Support */
+.nav-section-title{font-size:11px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.38);padding:12px 14px 4px;text-transform:uppercase}
+.teach-task-card{padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0}
+.teach-res-card{padding:12px 14px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;margin-bottom:8px;transition:border-color .15s}
+.teach-res-card:hover{border-color:#a5b4fc}
+.teach-faq-card{padding:11px 14px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;margin-bottom:8px}
+.teach-mini-exp{padding:10px 14px;border-radius:10px;background:#eef2ff;border:1px solid #c7d2fe;cursor:pointer;min-width:210px;transition:transform .15s}
+.teach-mini-exp:hover{transform:translateY(-1px);border-color:#6366f1}
+.teach-checklist{display:flex;flex-direction:column;gap:10px}
+.teach-chk-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:10px;border:1px solid #e2e8f0;background:#fff}
+.teach-chk-row.chk-warn{border-color:#fecaca;background:#fffafa}
+.teach-step-card{padding:16px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;margin-bottom:14px}
+.teach-step-card.step-done{border-color:#86efac;background:#f8fffb}
+.teach-step-card.step-focus{box-shadow:0 0 0 2px #6366f1}
+.teach-step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px;line-height:1.6}
+.teach-step-box{padding:10px 12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0}
+.teach-step-lbl{font-size:12px;font-weight:700;color:#334155;margin-bottom:4px}
+body.care-mode .teach-res-card,body.care-mode .teach-chk-row,body.care-mode .teach-step-card,body.care-mode .teach-faq-card{border-width:2px!important;border-color:#64748b!important}
+body.care-mode .teach-step-grid{grid-template-columns:1fr;font-size:16.5px!important}
+body.care-mode .teach-step-lbl{font-size:15px!important}
+@media(max-width:768px){.teach-step-grid{grid-template-columns:1fr}.teach-chk-row{flex-direction:column}}
